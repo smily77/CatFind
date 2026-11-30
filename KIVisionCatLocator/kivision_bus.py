@@ -31,6 +31,7 @@ VPS_RECHECK_S = 6 * 3600.0  # bekannt -> selten nachfragen (VPS-IP koennte wechs
 MANAGER_OCTET = 180      # feste IP des Managers (xComDef: device[Manager].IP), bis sein HB kam
 DEDUP_S = 1.5            # CatIdent sendet jede catDetected doppelt (40 ms Abstand)
 WORLD_MAX_MM = 1000000   # unplausible Weltpunkte (Horizont) gar nicht erst packen
+INHIBIT_REPEAT_S = (0.3, 0.8)  # fireInhibit zusaetzlich so spaet nochmals senden
 
 
 class BusNode:
@@ -126,9 +127,19 @@ class BusNode:
             return                      # alter Header ohne den Code
         ok = bool(world) and all(math.isfinite(v) and abs(v) < WORLD_MAX_MM for v in world)
         wx, wy = (int(world[0]), int(world[1])) if ok else (0, 0)
-        self.bus.broadcast(self.x.fireInhibit, self.x.pack(
+        payload = self.x.pack(
             "fireInhibitPayload", reason=reason, holdMs=hold_ms,
-            score=max(0, min(100, int(score))), worldValid=int(ok), worldX=wx, worldY=wy))
+            score=max(0, min(100, int(score))), worldValid=int(ok), worldX=wx, worldY=wy)
+        self.bus.broadcast(self.x.fireInhibit, payload)
+        # 2026-11-30: die ERSTE Sperre nach einer Pause kam beim Manager oft nicht an
+        # (7 von ~16 Sperr-Beginnen seit 21.11., Sperre 2-6 s zu spaet oder gar nicht).
+        # Darum dieselbe Meldung kurz danach nochmals - eine doppelte Sperre schadet
+        # nicht (verlaengert nur), zeitlich gestaffelt statt am Stueck, falls der
+        # Verlust an einem kurzen Funkloch / Stromsparfenster haengt.
+        for delay in INHIBIT_REPEAT_S:
+            t = threading.Timer(delay, self.bus.broadcast, (self.x.fireInhibit, payload))
+            t.daemon = True
+            t.start()
         self.inhibit_tx += 1
 
     def send_mower(self, state, night, lawn, conf, since_s):

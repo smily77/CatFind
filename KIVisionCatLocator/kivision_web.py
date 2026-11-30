@@ -151,6 +151,14 @@ PERSON_EVERY = 2.0        # s zwischen zwei fireInhibit (Sperre wird so verlaeng
 PERSON_VPS_EVERY = 5.0    # s, gesammelte Sichtungen gehen gebuendelt zum VPS
 PERSON_KEEP = 60          # hoechstens so viele Sichtungen warten auf den VPS
 PERSON_LOG_MIN = 0.4      # ab hier jede KI-Runde mit Person ins Journal (ueber dem Blumen-Fehlalarm)
+# Zweitmeinung auf Personenrahmen - NUR SCHATTENBETRIEB (2026-11-30): die sitzende
+# Kot-Katze (Tracks 84190/84191) galt als Person 77-91 %. Jeder Personenrahmen ab
+# der Sperr-Schwelle geht zusaetzlich durch den ImageNet-Klassifizierer; Ergebnis
+# nur ins Journal ("[person2]") und als Ausschnitt nach PERSON2_DIR. Die Sperre
+# bleibt davon unberuehrt - erst auswerten, dann entscheiden.
+PERSON2_DIR = HOME / "person2"
+PERSON2_MAX = 400         # aelteste Ausschnitte fallen raus
+PERSON2_EVERY = 2.0       # s, hoechstens so oft (kostet ~180 ms Coral)
 MOTION_SNAP_AGE = 1.5
 MOTION_GAP = 10.0
 # Radar-Ziel <-> Kamera-Fusspunkt, gleichzeitig beobachtet: Rohstoff fuer die
@@ -1006,6 +1014,60 @@ class Detector:
             for tid in sorted(self.cls_last, key=self.cls_last.get)[:100]:
                 del self.cls_last[tid]
 
+    def _person_shadow(self, frame, raw):
+        """Schattenbetrieb: staerkster Personenrahmen ab Sperr-Schwelle ->
+        ImageNet-Zweitmeinung (Katze/Fuchs?). Nur Journal + Ausschnitt, die
+        Feuersperre (PersonGuard) bleibt unberuehrt. Laeuft unter infer_lock."""
+        pc = cfg.get("person") or {}
+        threshold = float(pc.get("threshold", 0.7))
+        cand = [b for b in raw or [] if b["label"] == "person" and b["score"] >= threshold]
+        if not cand:
+            return
+        now = time.monotonic()
+        if now - getattr(self, "p2_last", 0.0) < PERSON2_EVERY or not self._ensure_cls():
+            return
+        self.p2_last = now
+        from pycoral.adapters import classify, common
+        box = max(cand, key=lambda b: b["score"])
+        height, width = frame.shape[:2]
+        px = max(box["w"] * width, box["h"] * height)
+        side = int(max(32, min(CLS_FACTOR * px, width, height)))
+        cx = (box["x"] + box["w"] / 2) * width
+        cy = (box["y"] + box["h"] / 2) * height
+        x0 = int(min(max(0, cx - side / 2), width - side))
+        y0 = int(min(max(0, cy - side / 2), height - side))
+        crop = frame[y0:y0 + side, x0:x0 + side]
+        common.set_input(self.cls_it, self._resize(crop, common.input_size(self.cls_it)))
+        self.cls_it.invoke()
+        top = classify.get_classes(self.cls_it, 5, 0.0)
+        sums = {g: sum(c.score for c in top if self.cls_labels.get(c.id) in names)
+                for g, names in CLS_GROUPS.items()}
+        group = max(sums, key=sums.get)
+        score = float(sums[group])
+        verdict = ("%s %d%%" % (group, round(score * 100))) if score >= CLS_MIN_SCORE else "-"
+        world = None
+        geo = _geo()
+        if geo:
+            world = geo.to_world(box["x"] + box["w"] / 2, box["y"] + box["h"])
+        print("[person2] Person %d%% (%d px, %s, %s) Zweitmeinung: %s -> %s%s" % (
+            round(box["score"] * 100), px, "Nacht" if eyes.night else "Tag",
+            ("%.1f/%.1f m" % (world[0] / 1000, world[1] / 1000)) if world else "ohne Ort",
+            ", ".join("%s %d%%" % (self.cls_labels.get(c.id, c.id), round(c.score * 100))
+                      for c in top[:3]), verdict,
+            "  [waere KEINE Person]" if score >= CLS_MIN_SCORE else ""), flush=True)
+        try:
+            from PIL import Image
+            PERSON2_DIR.mkdir(parents=True, exist_ok=True)
+            name = "%s_P%02d_%s.jpg" % (datetime.now().strftime("%Y%m%d_%H%M%S"),
+                                        min(99, round(box["score"] * 100)),
+                                        verdict.replace(" ", "").replace("%", "") or "-")
+            Image.fromarray(crop).save(PERSON2_DIR / name, quality=85)
+            files = sorted(PERSON2_DIR.glob("*.jpg"), key=lambda p: p.stat().st_mtime)
+            for old in files[:-PERSON2_MAX]:
+                old.unlink(missing_ok=True)
+        except Exception as exc:                              # noqa: BLE001
+            print("[person2] Ausschnitt nicht gespeichert: %s" % exc, flush=True)
+
     # -- Treffer festhalten ------------------------------------------------
     @staticmethod
     def _is_cat(label):
@@ -1173,6 +1235,10 @@ class Detector:
                         break
                     self._ensure_model()
                     result, raw = self._pass(frame, tracks)
+                    try:
+                        self._person_shadow(frame, raw)
+                    except Exception as exc:                  # noqa: BLE001
+                        print("[person2] fehlgeschlagen: %s" % exc, flush=True)
                 self.ok_at = time.monotonic()
                 with self.lock:
                     self.result = result
