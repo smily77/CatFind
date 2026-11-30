@@ -48,6 +48,17 @@ DEFAULT_CFG = {
     "block_spots": [{"x": 7200, "y": 10800, "r": 700,
                      "note": "Radar-Haltestelle hinten (37-s-Halte)"}],
     "skip_marks": ["person", "mower", "storm", "bird"],
+    # 2026-11-30 (Kot, Tracks 84190/84191): Katze sass 96 s hinten bei 4,9/9,7 m und
+    # verschwand dann aus dem Radar - der Abgang war nie zu sehen (376 mm). Wer so
+    # lange sitzt, braucht keinen gesehenen Abgang; die Radar-Halte-Geister liegen
+    # bei 37-40 s (ohne Abgang) und bleiben damit draussen.
+    "long_sit_s": 60.0,
+    # Dieselben Tracks hatte KIVision als "person" markiert (sitzende Katze fuer
+    # Person gehalten). Hat das Zielmodell (targetDetected, actor_log 'tgt') am
+    # Sitzplatz gefeuert, zaehlt eine Personen-Bewertung nicht als Ausschluss.
+    "tgt_beats_person": True,
+    "tgt_mm": 1000,                # tgt so nah am Sitzort ...
+    "tgt_s": 10.0,                 # ... und im Sitzfenster (+- so viel)
 }
 
 
@@ -135,11 +146,15 @@ def _longest_sit(pts, r):
     return best
 
 
-def evaluate_chain(ch, cfg, mower_labels=()):
-    """Kot-Profil fuer eine Kette pruefen. None oder dict mit Merkmalen."""
+def evaluate_chain(ch, cfg, mower_labels=(), tgts=()):
+    """Kot-Profil fuer eine Kette pruefen. None oder dict mit Merkmalen.
+    tgts = Zielmodell-Ausloesungen [(t, x, y), ...] (actor_log 'tgt')."""
     if ch["t1"] - ch["t0"] < cfg["sit_s"]:
         return None
-    if any((tr.get("mark") or "") in cfg["skip_marks"] for tr in ch["tracks"]):
+    marks = {(tr.get("mark") or "") for tr in ch["tracks"]}
+    blocking = marks & set(cfg["skip_marks"])
+    person_only = blocking == {"person"} and cfg.get("tgt_beats_person")
+    if blocking and not person_only:
         return None
     pts = sorted(tuple(q) for tr in ch["tracks"] for q in tr["pts"])
     if len(pts) < 5:
@@ -157,9 +172,16 @@ def evaluate_chain(ch, cfg, mower_labels=()):
         return None
     din = max([math.hypot(q[1] - cx, q[2] - cy) for q in pts[:i + 1]] + [0.0])
     dout = max([math.hypot(q[1] - cx, q[2] - cy) for q in pts[j:]] + [0.0])
-    if din < cfg["arrive_mm"] or dout < cfg["leave_mm"]:
+    if din < cfg["arrive_mm"]:
+        return None
+    leave_unseen = dout < cfg["leave_mm"]
+    if leave_unseen and dt < cfg.get("long_sit_s", 1e9):
         return None
     t_sit0, t_sit1 = seg[0][0], seg[-1][0]
+    tgt_hit = any(t_sit0 - cfg["tgt_s"] <= tt <= t_sit1 + cfg["tgt_s"] and
+                  math.hypot(tx - cx, ty - cy) <= cfg["tgt_mm"] for tt, tx, ty in tgts or ())
+    if blocking and not tgt_hit:
+        return None                                # Personen-Bewertung ohne Zielmodell
     if in_mower_window(t_sit0, cfg["mower_windows"]) or \
        in_mower_window(t_sit1, cfg["mower_windows"]):
         return None
@@ -187,6 +209,7 @@ def evaluate_chain(ch, cfg, mower_labels=()):
         "rate": round(rate, 2), "maxgap": round(max(gaps), 1),
         "uniq": round(len({(q[1], q[2]) for q in seg}) / len(seg), 2), "frz": frz,
         "senders": sorted({q[3] for q in seg}),
+        "leave_unseen": leave_unseen, "tgt": tgt_hit, "person_mark": bool(blocking),
         "t0": pts[0][0], "t1": pts[-1][0],
         "tracks": [{"id": tr.get("id"), "key": tr["key"]} for tr in ch["tracks"]],
     }
@@ -210,7 +233,7 @@ def push_text(inc):
     }
 
 
-def scan_step(fetch, cursor, horizon, cfg, mower_labels=(), limit=3000):
+def scan_step(fetch, cursor, horizon, cfg, mower_labels=(), limit=3000, tgts=()):
     """Ein Haeppchen der fortlaufenden Pruefung.
     fetch(t_from, t_to, limit) -> Tracks mit t_from <= t0 <= t_to, nach t0
     sortiert (je {key,id,t0,t1,pts,mark}). horizon = bis hierhin sind alle Tracks
@@ -228,7 +251,7 @@ def scan_step(fetch, cursor, horizon, cfg, mower_labels=(), limit=3000):
     hits, open_starts = [], []
     for ch in build_chains(trs, cfg):
         if ch["t1"] < close_before:
-            inc = evaluate_chain(ch, cfg, mower_labels)
+            inc = evaluate_chain(ch, cfg, mower_labels, tgts)
             if inc:
                 hits.append(inc)
         else:

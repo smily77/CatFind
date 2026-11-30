@@ -2273,8 +2273,11 @@ def _incident_step():
     horizon = _ana_state.get("done_t")
     if horizon is None or horizon <= cur or _ana_state.get("backlog"):
         return False                       # erst wenn der Analysierer aufgeholt hat
+    with _reading() as db:
+        tgts = db.execute("SELECT t,wx,wy FROM actor_log WHERE kind='tgt' AND t>=? AND t<=?",
+                          (cur - 600, horizon + 600)).fetchall()
     hits, new_cur, more = incidents.scan_step(_inc_fetch, cur, horizon, cfg,
-                                              mower_labels=mow, limit=INC_CHUNK)
+                                              mower_labels=mow, limit=INC_CHUNK, tgts=tgts)
     for h in hits:
         rid = _incident_save(h)
         if rid is None:
