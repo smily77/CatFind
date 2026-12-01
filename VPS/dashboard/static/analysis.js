@@ -1226,9 +1226,25 @@ function anaIncGo(inc){
   if(ANA.view){ ANA.view.cx = inc.x; ANA.view.cy = inc.y; }
   anaScheduleFetch(); renderIncidents(); drawAnaMap();
 }
+// Liste ein-/ausklappbar (Zustand im Browser gemerkt), damit die Tracks darunter
+// nicht weit unten liegen. Eingeklappt bleibt nur der angeklickte Verdacht sichtbar.
+let anaIncOpen = localStorage.getItem("catfind.ana.incOpen") === "1";   // Standard: eingeklappt
+function anaIncToggle(ev){
+  if(ev && ev.target.closest("button")) return;   // Test-Nachricht-Knopf nicht abfangen
+  anaIncOpen = !anaIncOpen;
+  localStorage.setItem("catfind.ana.incOpen", anaIncOpen ? "1" : "0");
+  renderIncidents();
+}
 function renderIncidents(){
   const el = anaEl("anaInc"); if(!el) return;
-  const list = ANA.incs || [];
+  const hdr = anaEl("anaIncHdr");
+  if(hdr && !hdr._incBound){ hdr._incBound = true; hdr.addEventListener("click", anaIncToggle); }
+  const arrow = anaEl("anaIncArrow"); if(arrow) arrow.textContent = anaIncOpen ? "▾" : "▸";
+  const all = ANA.incs || [];
+  const open = all.filter(i=>!i.fb).length;
+  const cnt = anaEl("anaIncCnt");
+  if(cnt) cnt.textContent = all.length ? `(${all.length}${open?', '+open+' offen':''})` : "";
+  const list = anaIncOpen ? all : all.filter(i=>i.id===ANA.incSel || i.id===ANA.incPick);
   const warn = ANA.incPushReady === false
     ? `<div class="hint" style="color:#c93">Handy-Nachricht nicht eingerichtet (PUSHINGBOX_CATASSUMED)</div>` : "";
   el.innerHTML = warn + (list.map(inc=>{
@@ -1241,7 +1257,7 @@ function renderIncidents(){
         <button class="mk${ANA.incPick===inc.id?' pick':''}" data-pick="1" title="Danach in die Karte klicken: dort lag der Kot wirklich">Fundort…</button>
         ${inc.fx!=null?'<button class="mk" data-unpick="1" title="Gesetzten Fundort entfernen">Fundort ✕</button>':''}</div>
     </div>`;
-  }).join("") || "<div class='hint'>— keine Verdachte —</div>");
+  }).join("") || (anaIncOpen || !all.length ? "<div class='hint'>— keine Verdachte —</div>" : ""));
   el.querySelectorAll(".anaInc").forEach(row=>{
     const id = +row.dataset.id, inc = list.find(i=>i.id===id);
     row.onclick = ()=>anaIncGo(inc);
