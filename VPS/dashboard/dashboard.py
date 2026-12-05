@@ -2238,10 +2238,13 @@ def _incident_save(hit):
     data = json.dumps(hit, separators=(",", ":"))
     with _db_lock:
         rows = _db.execute(
-            "SELECT id,t_sit0,t_sit1,x,y FROM incidents WHERE kind='kot' "
+            "SELECT id,t_sit0,t_sit1,x,y,data FROM incidents WHERE kind='kot' "
             "AND t_sit0<=? AND t_sit1>=?", (hit["t_sit1"] + 5, hit["t_sit0"] - 5)).fetchall()
-        for rid, a, b, x, y in rows:
+        for rid, a, b, x, y, old in rows:
             if incidents.same_incident(hit, {"t_sit0": a, "t_sit1": b, "x": x, "y": y}):
+                # gesehenes Sitzen hat Vorrang vor "unsichtbarem Sitzen" (Radarluecke)
+                if hit.get("invisible") and '"invisible":true' not in (old or ""):
+                    return None
                 _db.execute("UPDATE incidents SET t_sit0=?,t_sit1=?,x=?,y=?,data=?,updated=? "
                             "WHERE id=?", (hit["t_sit0"], hit["t_sit1"], hit["x"], hit["y"],
                                            data, now, rid))
