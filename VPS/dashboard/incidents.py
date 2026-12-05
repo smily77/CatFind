@@ -59,6 +59,22 @@ DEFAULT_CFG = {
     "tgt_beats_person": True,
     "tgt_mm": 1000,                # tgt so nah am Sitzort ...
     "tgt_s": 10.0,                 # ... und im Sitzfenster (+- so viel)
+    # 2026-12-05 (Kot 03:10, Tracks 84214/84215): Katze sass hinten 30 s komplett in
+    # einer Radarluecke - Track A endet bei 5,15/10,0, Track B beginnt 0,4 m daneben,
+    # dazwischen keine einzige Meldung. "Unsichtbares Sitzen": Ankunft, Verschwinden,
+    # Wiederauftauchen am selben Ort, Abgang. Tagsueber an Testtagen haeufig (Leute,
+    # Maeher), darum nur im Dunkeln und nur wenn waehrend der Luecke niemand in der
+    # Naehe gesehen wird. Historie 16.10.-05.12.: genau 07.11. 22:42 und 05.12. 03:10.
+    "gs_enabled": True,
+    "gs_gap_min_s": 15.0,
+    "gs_gap_max_s": 120.0,
+    "gs_link_mm": 800,             # Ende A -> Anfang B
+    "gs_arrive_mm": 500,
+    "gs_leave_mm": 1000,
+    "gs_min_y": 8000,              # nur hinterer Rasen (dort verliert das Radar Katzen)
+    "gs_quiet_mm": 1500,           # kein anderer Trackpunkt so nah waehrend der Luecke
+    "gs_sun_max_deg": -6.0,        # Sonne tiefer als das = dunkel (buergerl. Daemmerung)
+    "lat": 47.4, "lon": 8.5,       # grob, nur fuer den Sonnenstand
 }
 
 
@@ -215,6 +231,102 @@ def evaluate_chain(ch, cfg, mower_labels=(), tgts=()):
     }
 
 
+def sun_elev_deg(t, lat, lon):
+    """Sonnenhoehe in Grad (Naeherung, ~0,5 Grad genau) - reicht fuer hell/dunkel."""
+    d = t / 86400.0 - 10957.5                              # Tage seit J2000
+    g = math.radians(357.529 + 0.98560028 * d)
+    q = 280.459 + 0.98564736 * d
+    lam = math.radians(q + 1.915 * math.sin(g) + 0.020 * math.sin(2 * g))
+    eps = math.radians(23.439 - 0.00000036 * d)
+    dec = math.asin(math.sin(eps) * math.sin(lam))
+    ra = math.atan2(math.cos(eps) * math.sin(lam), math.cos(lam))
+    gmst_h = (18.697374558 + 24.06570982441908 * d) % 24.0
+    ha = math.radians(gmst_h * 15.0 + lon) - ra
+    la = math.radians(lat)
+    return math.degrees(math.asin(math.sin(la) * math.sin(dec) +
+                                  math.cos(la) * math.cos(dec) * math.cos(ha)))
+
+
+def gap_sit_starts(trs, cfg):
+    """Tracks, die als Ankunft eines unsichtbaren Sitzens taugen (Ende hinten,
+    vorher >= gs_arrive_mm unterwegs). -> Liste der Indizes in trs."""
+    out = []
+    for i, tr in enumerate(trs):
+        p = tr["pts"]
+        if len(p) < 3 or (tr.get("mark") or "") in cfg["skip_marks"]:
+            continue
+        e = p[-1]
+        if e[2] < cfg["gs_min_y"]:
+            continue
+        if max(math.hypot(q[1] - e[1], q[2] - e[2]) for q in p) < cfg["gs_arrive_mm"]:
+            continue
+        out.append(i)
+    return out
+
+
+def evaluate_gap_sit(trs, i, cfg, mower_labels=()):
+    """Unsichtbares Sitzen ab Track trs[i] pruefen (trs nach t0 sortiert).
+    None oder dict mit denselben Feldern wie evaluate_chain."""
+    A = trs[i]
+    e = A["pts"][-1]
+    B = None
+    for tr in trs[i + 1:]:
+        p = tr["pts"]
+        if not p:
+            continue
+        gap = p[0][0] - e[0]
+        if gap > cfg["gs_gap_max_s"]:
+            break
+        if gap < cfg["gs_gap_min_s"] or len(p) < 3:
+            continue
+        if math.hypot(p[0][1] - e[1], p[0][2] - e[2]) <= cfg["gs_link_mm"]:
+            B = tr
+            break
+    if B is None or (B.get("mark") or "") in cfg["skip_marks"]:
+        return None
+    s = B["pts"][0]
+    dout = max(math.hypot(q[1] - s[1], q[2] - s[2]) for q in B["pts"])
+    if dout < cfg["gs_leave_mm"]:
+        return None
+    t_sit0, t_sit1 = e[0], s[0]
+    cx, cy = (e[1] + s[1]) / 2.0, (e[2] + s[2]) / 2.0
+    # waehrend der Luecke darf in der Naehe nichts anderes zu sehen sein
+    for tr in trs:
+        if tr is A or tr is B or tr["t1"] < t_sit0 or tr["t0"] > t_sit1:
+            continue
+        for q in tr["pts"]:
+            if t_sit0 + 0.5 < q[0] < t_sit1 - 0.5 and \
+               math.hypot(q[1] - cx, q[2] - cy) < cfg["gs_quiet_mm"]:
+                return None
+    lat, lon = float(cfg["lat"]), float(cfg["lon"])
+    if max(sun_elev_deg(t_sit0, lat, lon), sun_elev_deg(t_sit1, lat, lon)) > cfg["gs_sun_max_deg"]:
+        return None
+    if in_mower_window(t_sit0, cfg["mower_windows"]) or \
+       in_mower_window(t_sit1, cfg["mower_windows"]):
+        return None
+    if any(a <= t_sit1 and t_sit0 <= b for a, b in mower_labels):
+        return None
+    for b in cfg["block_spots"] or ():
+        try:
+            if math.hypot(cx - float(b["x"]), cy - float(b["y"])) <= float(b["r"]):
+                return None
+        except (KeyError, TypeError, ValueError):
+            continue
+    din = max(math.hypot(q[1] - e[1], q[2] - e[2]) for q in A["pts"])
+    return {
+        "t_sit0": t_sit0, "t_sit1": t_sit1, "sit_s": round(t_sit1 - t_sit0, 1),
+        "x": round(cx), "y": round(cy),
+        "sdx": round(abs(e[1] - s[1]) / 2), "sdy": round(abs(e[2] - s[2]) / 2),
+        "arrive_mm": round(din), "leave_mm": round(dout),
+        "rate": 0.0, "maxgap": round(t_sit1 - t_sit0, 1), "uniq": 0.0, "frz": 0,
+        "senders": sorted({e[3], s[3]}),
+        "leave_unseen": False, "tgt": False, "person_mark": False,
+        "invisible": True,
+        "t0": A["pts"][0][0], "t1": B["pts"][-1][0],
+        "tracks": [{"id": A.get("id"), "key": A["key"]}, {"id": B.get("id"), "key": B["key"]}],
+    }
+
+
 def same_incident(a, b):
     """Gleicher Verdacht (z.B. nach einem Neuaufbau der Tracks)? Sitzzeiten
     ueberlappen (+-5 s) und Sitzorte liegen <= 1 m auseinander."""
@@ -256,6 +368,15 @@ def scan_step(fetch, cursor, horizon, cfg, mower_labels=(), limit=3000, tgts=())
                 hits.append(inc)
         else:
             open_starts.append(ch["t0"])
+    if cfg.get("gs_enabled"):
+        gs_close = (trs[-1]["t0"] if full else horizon) - cfg["gs_gap_max_s"]
+        for i in gap_sit_starts(trs, cfg):
+            if trs[i]["pts"][-1][0] < gs_close:
+                inc = evaluate_gap_sit(trs, i, cfg, mower_labels)
+                if inc:
+                    hits.append(inc)
+            else:
+                open_starts.append(trs[i]["t0"])     # Fortsetzung kann noch kommen
     if open_starts:
         new_cursor = min(open_starts)
     else:
