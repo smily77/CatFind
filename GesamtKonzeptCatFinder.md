@@ -1169,6 +1169,18 @@ zwei freie Leitungen (AUX 1/2, für I2C, Seriell oder anderes). Auf die Kupplung
 neu der **Sprühkopf**. Jeder Kopf hat oben wieder die Kupplung und reicht alle
 Leitungen durch, Köpfe lassen sich also stapeln (z. B. Sprühkopf auf dem Tilt-Kopf).
 
+Belegung und Farben der Kupplung, von einem Befestigungsloch zum anderen (wie bisher
+gebaut, Skizze des Users vom 2026-12-06):
+
+| Pin | Leitung | Farbe |
+|---|---|---|
+| 1 | GND | schwarz |
+| 2 | +5V | rot |
+| 3 | AUX 2 · SDA | gelb |
+| 4 | AUX 1 · SCL | grün |
+| 5 | BUS (Feetech-Servobus) | gelb |
+| 6 | +12V | orange |
+
 - **Unterteile:** MapDiscovery, EPF1 und SA-L. Der SA-L steuert seinen Pan vorerst als
   PWM-Servo direkt vom ESP32, hat aber dieselbe Kupplung. Kann sein ESP32 den Servobus
   bedienen, laufen alle vorhandenen Köpfe auch auf dem SA-L.
@@ -1231,7 +1243,7 @@ Alles im Kopf läuft an 5 V, die 12 V werden nur durchgereicht.
 |---|---|---|
 | GP0 (UART0 TX) | Bus senden | über 1 kΩ auf die Bus-Leitung |
 | GP1 (UART0 RX) | Bus empfangen | direkt an die Bus-Leitung, eigenes Echo verwerfen |
-| GP2 | Sprühen | TRIG des D4184-Moduls, 100 kΩ nach GND |
+| GP2 | Sprühen | TRIG des D4184-Moduls (VIN+ an +5V), 100 kΩ nach GND |
 | GP3 | Laser | 100 Ω zum Gate BS170, 100 kΩ Gate nach GND |
 | GP4 | Pixel | 330 Ω zum ersten WS2812B, weitere in Reihe |
 | GP5, GP6 | Adresse J1, J2 | Brücke nach GND, interner Pull-up, B = J1 + 2 · J2 |
@@ -1240,7 +1252,8 @@ Alles im Kopf läuft an 5 V, die 12 V werden nur durchgereicht.
 - **Controller:** RP2040-Zero (vorhanden). Die Pixel laufen über einen PIO-Block, die
   Bus-Schnittstelle wird dabei nicht gestört. Neue Firmware kommt über USB-C.
 - **Sprühkit:** Bambu ZC005 an 5 V, geschaltet mit einem D4184-Modul gegen GND
-  (schaltet mit 3,3 V). Freilaufdiode 1N5819 über dem Kit.
+  (schaltet mit 3,3 V). Das Modul braucht zusätzlich +5V an VIN+. Freilaufdiode
+  1N5819 über dem Kit.
 - **Ziellaser:** 5 V, 20–40 mA, geschaltet mit BS170 gegen GND.
 - **Pixel:** WS2812B, bis zu 3 in Reihe an einem Pin. Ihre Versorgung läuft über eine
   Silizium-Diode 1N4001 (≈ 4,3 V), damit die 3,3-V-Daten sicher erkannt werden.
