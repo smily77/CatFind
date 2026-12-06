@@ -103,8 +103,6 @@
     <text x="540" y="378" text-anchor="middle">GP1 RX</text>
     <text x="428" y="404">5V</text>
     <text x="428" y="464">GND</text>
-    <text x="428" y="604">GP5 · J1</text>
-    <text x="428" y="654">GP6 · J2</text>
     <g text-anchor="end">
       <text x="592" y="429">Sprühen · GP2</text>
       <text x="592" y="544">Laser · GP3</text>
@@ -116,27 +114,31 @@
   <polyline points="420,460 395,460 395,475" stroke="#1f2933" stroke-width="2" fill="none"/>
   <use href="#gnd" x="395" y="475"/>
 
-  <!-- Adress-Brücken -->
+  <!-- Adress-Jumper: jeweils zwei benachbarte Pins, der zweite ist LOW-Ausgang -->
   <g stroke="#1f2933" stroke-width="2" fill="none">
-    <polyline points="420,600 356,600"/>
-    <polyline points="324,600 300,600 300,612"/>
-    <polyline points="420,650 356,650"/>
-    <polyline points="324,650 300,650 300,662"/>
+    <line x1="420" y1="592" x2="356" y2="592"/>
+    <line x1="420" y1="617" x2="356" y2="617"/>
+    <line x1="420" y1="657" x2="356" y2="657"/>
+    <line x1="420" y1="682" x2="356" y2="682"/>
   </g>
   <g fill="#fbfcfd" stroke="#1f2933" stroke-width="2">
-    <circle cx="350" cy="600" r="5"/><circle cx="330" cy="600" r="5"/>
-    <circle cx="350" cy="650" r="5"/><circle cx="330" cy="650" r="5"/>
+    <circle cx="350" cy="592" r="5"/><circle cx="350" cy="617" r="5"/>
+    <circle cx="350" cy="657" r="5"/><circle cx="350" cy="682" r="5"/>
   </g>
-  <path d="M327 592 V587 H353 V592" stroke="#1f2933" stroke-width="2" fill="none"/>
-  <path d="M327 642 V637 H353 V642" stroke="#1f2933" stroke-width="2" fill="none" stroke-dasharray="3 3"/>
-  <use href="#gnd" x="300" y="612"/>
-  <use href="#gnd" x="300" y="662"/>
+  <path d="M342 589 H334 V620 H342" stroke="#1f2933" stroke-width="2.4" fill="none"/>
+  <path d="M342 654 H334 V685 H342" stroke="#1f2933" stroke-width="2.4" fill="none" stroke-dasharray="3 3"/>
   <g font-size="12" fill="#101418" text-anchor="end">
-    <text x="288" y="597" font-weight="700">J1</text>
-    <text x="288" y="647" font-weight="700">J2</text>
+    <text x="324" y="609" font-weight="700">J1</text>
+    <text x="324" y="674" font-weight="700">J2</text>
   </g>
-  <text x="40" y="700" font-size="11" fill="#5b6672">Interne Pull-ups, Brücke gesteckt = 1</text>
-  <text x="40" y="716" font-size="11" fill="#5b6672">Adressblock B = J1 + 2 · J2</text>
+  <g font-size="11" fill="#101418">
+    <text x="428" y="596">GP5 · J1</text>
+    <text x="428" y="621">GP6 · LOW</text>
+    <text x="428" y="661">GP7 · J2</text>
+    <text x="428" y="686">GP8 · LOW</text>
+  </g>
+  <text x="40" y="725" font-size="11" fill="#5b6672">GP6/GP8 sind LOW-Ausgänge, GP5/GP7 Eingänge mit Pull-up</text>
+  <text x="40" y="741" font-size="11" fill="#5b6672">Jumper gesteckt = 1 · Block B = J1 + 2 · J2</text>
 
   <!-- Sprühen: D4184 + Sprühkit -->
   <g stroke="#1f2933" stroke-width="2" fill="none">

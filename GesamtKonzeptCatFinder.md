@@ -1249,9 +1249,12 @@ Alles im Kopf läuft an 5 V, die 12 V werden nur durchgereicht.
 | GP2 | Sprühen | TRIG des D4184-Moduls (VIN+ an +5V), 100 kΩ nach GND |
 | GP3 | Laser | 100 Ω zum Gate BS170, 100 kΩ Gate nach GND |
 | GP4 | Pixel | 330 Ω zum ersten WS2812B, weitere in Reihe |
-| GP5, GP6 | Adresse J1, J2 | Brücke nach GND, interner Pull-up, B = J1 + 2 · J2 |
+| GP5 / GP6 | Adresse J1 | Jumper zwischen GP5 (Eingang, Pull-up) und GP6 (LOW-Ausgang) |
+| GP7 / GP8 | Adresse J2 | Jumper zwischen GP7 (Eingang, Pull-up) und GP8 (LOW-Ausgang) |
 | 5V, GND | Versorgung | von der Kupplung |
 
+- **Adresse:** Ein Jumper verbindet jeweils zwei benachbarte Pins, kein eigener GND-Draht
+  nötig. Gesteckt = 1, B = J1 + 2 · J2.
 - **Controller:** RP2040-Zero (vorhanden). Die Pixel laufen über einen PIO-Block, die
   Bus-Schnittstelle wird dabei nicht gestört. Neue Firmware kommt über USB-C.
 - **Sprühkit:** Bambu ZC005 an 5 V, geschaltet mit einem D4184-Modul gegen GND
