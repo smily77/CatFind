@@ -15,6 +15,7 @@
 //              SYNC WRITE (0x83, ohne Antwort, Not-Aus). WRITE an 0xFE wird ignoriert.
 //
 // Sicherheit: Beim Start ist alles AUS. Notgrenze im Kopf: Sprühen 20 s, Laser 120 s.
+// Zero-LED (GP16): beim Start je 3x rot, grün, blau; danach aus, rot = Sprühen, gelb = Laser.
 //
 // Adresse: Jumper zwischen zwei benachbarten Pins, der zweite Pin ist ein LOW-Ausgang
 //   J1: GP5 (Eingang, Pull-up) <-> GP6 (Ausgang LOW)   gesteckt = Bit 0
@@ -30,7 +31,7 @@
 
 // ── Version / Modell ─────────────────────────────────────────────────────────
 #define FW_MAJOR        1
-#define FW_MINOR        0
+#define FW_MINOR        1
 #define MODEL_ID        0x5301        // 'S' + Version 1 = Sprühkopf v1
 
 // ── Pins ─────────────────────────────────────────────────────────────────────
@@ -81,11 +82,22 @@ uint32_t rxLastMs = 0;                // letztes empfangenes Byte
 
 // ── Ausgänge ─────────────────────────────────────────────────────────────────
 void showStatus() {
-  // Zero-LED: rot = Sprühen, gelb = Laser, sonst schwach blau
+  // Zero-LED: rot = Sprühen, gelb = Laser, sonst aus
   if (sprayOn)      onboard.setPixelColor(0, onboard.Color(60, 0, 0));
   else if (laserOn) onboard.setPixelColor(0, onboard.Color(40, 25, 0));
-  else              onboard.setPixelColor(0, onboard.Color(0, 0, 6));
+  else              onboard.setPixelColor(0, 0);
   onboard.show();
+}
+
+// Startzeichen: je 3x kurz rot, grün, blau, danach aus
+void startBlink() {
+  const uint32_t colors[3] = { onboard.Color(60, 0, 0), onboard.Color(0, 60, 0), onboard.Color(0, 0, 60) };
+  for (uint8_t c = 0; c < 3; c++) {
+    for (uint8_t i = 0; i < 3; i++) {
+      onboard.setPixelColor(0, colors[c]); onboard.show(); delay(80);
+      onboard.setPixelColor(0, 0);         onboard.show(); delay(120);
+    }
+  }
 }
 
 void setSpray(bool on) {
@@ -305,7 +317,7 @@ void setup() {
   baseId = ID_BASE + 4 * block;
 
   pixels.begin(); pixels.clear(); pixels.show();
-  onboard.begin(); showStatus();
+  onboard.begin(); startBlink(); showStatus();
 
   Serial1.setTX(PIN_BUS_TX);
   Serial1.setRX(PIN_BUS_RX);
