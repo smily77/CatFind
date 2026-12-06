@@ -1150,6 +1150,110 @@ No-shot-Karte, kein Schuss bei Busausfall.
 - Bus: eigene Gerätenummer heisst heute `deviceCount` erhöhen und alle Geräte neu flashen.
 - Gehäuse und Regenschutz: Kit und Elektronik sind nicht wasserdicht.
 - Prozessor: Stamp Pico oder ESP32-C3 endgültig wählen.
+- Seit 2026-12-06: Sprüh-Kit und Laser sitzen im Sprühkopf am Servobus (Abschnitt
+  „Kupplung und Bus-Köpfe"). Der ESP32 des SA-L steuert vorerst nur den PWM-Pan-Servo
+  und spricht den Kopf über den Servobus an. Die Tabelle „Ansteuerung" oben gilt damit
+  nur noch für den Servo.
+
+
+## Aufgabe: Kupplung und Bus-Köpfe, Sprühkopf (Entwurf, Stand 2026-12-06)
+
+**Status: Konzept, mit dem User durchgesprochen, noch nicht gebaut.**
+Schema: `SprayActor/SprayHead/Schema_SprayHead.svg`.
+
+### Idee
+MapDiscovery und EPF1 haben einen Pan-Servo am Feetech-Servobus und darüber eine
+mechanische und elektrische **Kupplung** mit 6 Leitungen: GND, 5 V, 12 V, Servobus und
+zwei freie Leitungen (AUX 1/2, für I2C, Seriell oder anderes). Auf die Kupplung passen
+**Köpfe**: der Tilt-Kopf mit SC15, Entfernungsmesser, Lasermarker, IR-Scheinwerfer und
+neu der **Sprühkopf**. Jeder Kopf hat oben wieder die Kupplung und reicht alle
+Leitungen durch, Köpfe lassen sich also stapeln (z. B. Sprühkopf auf dem Tilt-Kopf).
+
+- **Unterteile:** MapDiscovery, EPF1 und SA-L. Der SA-L steuert seinen Pan vorerst als
+  PWM-Servo direkt vom ESP32, hat aber dieselbe Kupplung. Kann sein ESP32 den Servobus
+  bedienen, laufen alle vorhandenen Köpfe auch auf dem SA-L.
+- **Sprühkopf:** Ein eigener Controller im Kopf hängt am Servobus und benimmt sich dort
+  wie ein Servo. Er schaltet Sprühkit, Ziellaser und LED-Pixel. Durch die Drehung
+  laufen damit nur die 6 Leitungen der Kupplung, egal wie viele Funktionen der Kopf hat.
+- **Doppelsprüher:** zwei gestapelte Sprühköpfe mit verschiedener Adresse.
+- **Später:** Der IR-Scheinwerfer wird nach demselben Prinzip umgebaut.
+
+### Bus-IDs
+Die Bibliothek `FeetechBusServos` (`ping`, `writeData`, `readData`) bedient die Köpfe
+ohne Änderung. IDs nach dem 16er-Schema:
+
+```
+ID = 16 · Klasse + 4 · B + n        (B = Adressblock per Drahtbrücke, n = Funktion)
+```
+
+| IDs | Klasse | Belegung |
+|---|---|---|
+| 1–15 | 0: Antriebe | 1 Pan PA2 (Werks-ID), 2 Pan MapDiscovery/EPF1, **3 frei halten**, 4 Tilt |
+| 16–31 | 1: Sprühkopf | bis 4 Köpfe: B 0 → 16–19, 1 → 20–23, 2 → 24–27, 3 → 28–31 |
+| 32–47 | 2: IR-Kopf | später, gleiches Schema |
+| 48–63 | 3: Reserve | |
+
+| n | Funktion |
+|---|---|
+| +0 | Sprühen (beim IR-Kopf: Strahler) |
+| +1 | Laser |
+| +2 | Pixel |
+| +3 | Kopf-Status: Modellnummer, Firmware-Version |
+
+- Neue Feetech-Servos haben ab Werk ID 1: nie an einen laufenden Bus stecken, zuerst
+  einzeln umadressieren.
+- Ohne Brücke ist B = 0. Zwei Köpfe mit gleicher Adresse stören den Bus. Das Unterteil
+  prüft bei der Bus-Suche, was antwortet, und meldet Auffälligkeiten.
+
+### Befehle
+Die Befehle liegen in den Registern eines Feetech-Servos.
+
+| ID | Register | Inhalt |
+|---|---|---|
+| +0 Sprühen | 42 (Zielwert) | 1 = EIN, 0 = AUS, Lesen = aktueller Zustand |
+| +1 Laser | 42 (Zielwert) | 1 = EIN, 0 = AUS, Lesen = aktueller Zustand |
+| +2 Pixel | 42 (Zielwert) | Pixel-Nr. (0–3, 255 = alle), Rot, Grün, Blau, Helligkeit (je 0–255) |
+| +3 Status | 3 / 0 | Modellnummer („Sprühkopf v1") / Firmware-Version, nur lesen |
+
+- **Sprühen und Laser:** nur EIN und AUS. Wie lange, bestimmt das Unterteil.
+- **Notgrenze im Kopf:** Kommt nach EIN kein AUS, schaltet der Kopf selbst ab: Sprühen
+  nach **20 s**, Laser nach **120 s**. Register 42 zeigt danach wieder 0.
+- **Not-Aus:** AUS an die Sammel-ID 254 schaltet Sprühen und Laser aller Köpfe ab.
+  Feuersperre und Button können das direkt nutzen.
+- **Start und Neustart:** alles AUS, Pixel dunkel.
+- Jeder Schreibbefehl wird wie bei einem Servo bestätigt, das Unterteil wiederholt
+  einen unbestätigten Befehl.
+
+### Elektrik im Sprühkopf
+Alles im Kopf läuft an 5 V, die 12 V werden nur durchgereicht.
+
+| RP2040-Zero | Funktion | Anschluss |
+|---|---|---|
+| GP0 (UART0 TX) | Bus senden | über 1 kΩ auf die Bus-Leitung |
+| GP1 (UART0 RX) | Bus empfangen | direkt an die Bus-Leitung, eigenes Echo verwerfen |
+| GP2 | Sprühen | TRIG des D4184-Moduls, 100 kΩ nach GND |
+| GP3 | Laser | 100 Ω zum Gate BS170, 100 kΩ Gate nach GND |
+| GP4 | Pixel | 330 Ω zum ersten WS2812B, weitere in Reihe |
+| GP5, GP6 | Adresse J1, J2 | Brücke nach GND, interner Pull-up, B = J1 + 2 · J2 |
+| 5V, GND | Versorgung | von der Kupplung |
+
+- **Controller:** RP2040-Zero (vorhanden). Die Pixel laufen über einen PIO-Block, die
+  Bus-Schnittstelle wird dabei nicht gestört. Neue Firmware kommt über USB-C.
+- **Sprühkit:** Bambu ZC005 an 5 V, geschaltet mit einem D4184-Modul gegen GND
+  (schaltet mit 3,3 V). Freilaufdiode 1N5819 über dem Kit.
+- **Ziellaser:** 5 V, 20–40 mA, geschaltet mit BS170 gegen GND.
+- **Pixel:** WS2812B, bis zu 3 in Reihe an einem Pin. Ihre Versorgung läuft über eine
+  Silizium-Diode 1N4001 (≈ 4,3 V), damit die 3,3-V-Daten sicher erkannt werden.
+  Keine Schottky-Diode: deren 0,3 V Abfall reicht nicht.
+- **Elko:** 1000 µF an 5 V direkt im Kopf gegen Einbrüche beim Anlaufen des Kits.
+
+### Offene Punkte
+- Strom des Sprühkits an 5 V messen (Betrieb und Anlauf), danach Elko und die Frage
+  prüfen, ob Kupplung und Pan-Durchführung zwei Kits gleichzeitig tragen.
+- Erweiterung der Bus-Bibliothek: Klasse für den Sprühkopf und Kopf-Erkennung beim Start.
+- Kopf-Firmware für den RP2040 (Arduino-Pico-Core).
+- Mechanik der Kupplung am Tilt-Kopf (Leitungen durch die Tilt-Bewegung).
+- Ergebnis des PWM-Servo-Tests (Steuerzeiten) für den SA-L.
 
 
 ## Aufgabe: SA-A, SprayActor mit Akku und eigener Pose (Entwurf)
