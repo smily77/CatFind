@@ -260,7 +260,7 @@
     <text x="436" y="796" font-weight="700" font-size="13.5">Sicher im Kopf</text>
     <text x="436" y="818">Start und Neustart: alles AUS (R2, R4)</text>
     <text x="436" y="838">Notgrenze: Sprühen 20 s, Laser 120 s</text>
-    <text x="436" y="858">Not-Aus: AUS an Sammel-ID 254</text>
+    <text x="436" y="858">Not-Aus: Sync-Write AUS an alle Kopf-IDs</text>
 
     <rect x="800" y="772" width="360" height="104" rx="8" fill="#eef2f6"/>
     <text x="816" y="796" font-weight="700" font-size="13.5">Befehle</text>

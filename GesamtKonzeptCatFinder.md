@@ -1230,8 +1230,11 @@ Die Befehle liegen in den Registern eines Feetech-Servos.
 - **Sprühen und Laser:** nur EIN und AUS. Wie lange, bestimmt das Unterteil.
 - **Notgrenze im Kopf:** Kommt nach EIN kein AUS, schaltet der Kopf selbst ab: Sprühen
   nach **20 s**, Laser nach **120 s**. Register 42 zeigt danach wieder 0.
-- **Not-Aus:** AUS an die Sammel-ID 254 schaltet Sprühen und Laser aller Köpfe ab.
-  Feuersperre und Button können das direkt nutzen.
+- **Not-Aus:** ein SYNC WRITE mit AUS an die Sprüh- und Laser-IDs aller 4 Blöcke
+  schaltet alle Köpfe ab (`FeetechSprayHead::emergencyOff`). Feuersperre und Button
+  können das direkt nutzen. **Kein** WRITE an die Sammel-ID 254: Register 42 ist bei den
+  echten Servos die Zielposition, Pan und Tilt würden auf Position 0 fahren.
+  Sammelbefehle werden nicht beantwortet.
 - **Start und Neustart:** alles AUS, Pixel dunkel.
 - Jeder Schreibbefehl wird wie bei einem Servo bestätigt, das Unterteil wiederholt
   einen unbestätigten Befehl.
@@ -1263,7 +1266,8 @@ Alles im Kopf läuft an 5 V, die 12 V werden nur durchgereicht.
 ### Offene Punkte
 - Strom des Sprühkits an 5 V messen (Betrieb und Anlauf), danach Elko und die Frage
   prüfen, ob Kupplung und Pan-Durchführung zwei Kits gleichzeitig tragen.
-- Erweiterung der Bus-Bibliothek: Klasse für den Sprühkopf und Kopf-Erkennung beim Start.
+- Bus-Bibliothek: Klasse `FeetechSprayHead` fertig (FeetechBusServos 1.1.0, SerialServo
+  PR #16), kompiliert, ohne Kopf-Hardware noch nicht am Bus getestet.
 - Kopf-Firmware für den RP2040 (Arduino-Pico-Core).
 - Mechanik der Kupplung am Tilt-Kopf (Leitungen durch die Tilt-Bewegung).
 - Ergebnis des PWM-Servo-Tests (Steuerzeiten) für den SA-L.
