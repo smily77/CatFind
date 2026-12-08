@@ -1,0 +1,10 @@
+Das Housing für die EPF-Köpfe besteht aus einem Cover (TurnBaseHeadTemplateCover.stl) einem Boden (TurnBaseHeadTemplateBase.stl) und einer rückseitigen Abdeckung (TurnBaseHeadTemplateBackCover.stl). Für die Buskontakte werden magnetische 6 Fach Pogo Kontakte verwendet. Diese machen kontakt und halten die Köpfe, was im Falle von leichten Köpfen schon fast ausreichend sind. Die Kontakte (schwarz auf den Bildern) werden in die vorgesehenen Löcher eingeklebt. die Lötungen werden mit der Rückseitigen Abdeckung verschlossen. Diese Abdeckung wir mit den 2 Schrauben seitlich befestigt wie auf dem Bild (TF1_AssembledHead.jpg) erkennbar. Cover und Boden werden mit 4 Senkkopfschrauben zusammengeschraubt (schwarz auf dem Bild). Links und rechts des Kopfes hat es 3 Löcher die sind für das Stacken bei mehreren Modulen vorgesehen. Dazu wird ein Clip (TurnBaseHeadTemplateClip.stl) seitlich angebracht, wie dies auf der Skizze (HeadHousingAssembledStacked.png) erkennbar ist. Die Schraubenlöcher sind alle für M3 ausgelegt, so dass sie direkt im Plastik halten. Für die seitlichen können auch alternativ Hot Melt Brass Inserts als Mutter eingesetzt werden, falls das nötig ist. Deshalb sind sie am Anfang etwas weiter als 3mm.
+
+Die beiden jpg zeigen Bilder eines TF1 Kopfes. Natürlich muss der Sensor vorne rausschauen, aber das Template kann/muss da so angepasst werden, das der Sensor genau reinpasst und ent weder selbst klemmt oder angeschraubt werden kann.
+
+Wichtige Designregeln:
+1. Löscher genau so lassen wie sie im STL sind. so halten die Schrauben perfekt, Position ist wichtig für das befestigen. Das gilt auch für die Löcher der magnetischen Pogo-PinKontaktleisten. Die stimmen so exakt. -> Keine funktionalen Masse verändern!!
+
+2. Vorne und Innen (Cover) muss das Gehäuse angepasst werden damit der Sensor verbaut werden kann.
+
+3. Das Covergehäuse ist 16.5mm hoch sollte der Sensor keinen Platz haben und das Cover muss grösser gemacht werden, müssen auch entsprechende Clips dazu gemacht werden.
