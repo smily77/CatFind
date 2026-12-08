@@ -381,8 +381,11 @@ def scan_step(fetch, cursor, horizon, cfg, mower_labels=(), limit=3000, tgts=())
         new_cursor = min(open_starts)
     else:
         new_cursor = (trs[-1]["t0"] + 1e-6) if full else max(cursor, close_before)
-    if new_cursor <= cursor:
-        # Notbremse: alles in einer einzigen offenen Kette (z.B. Sturm) ->
-        # trotzdem weiter, sonst haengt die Pruefung an dieser Stelle fest
+    if full and new_cursor <= cursor:
+        # Notbremse: ein VOLLES Haeppchen ist eine einzige offene Kette (z.B.
+        # Sturm) -> trotzdem weiter, sonst haengt die Pruefung hier fest.
+        # NUR bei full: im Live-Betrieb bleibt eine offene Kette ganz normal
+        # mehrere Runden lang offen (link_s) - frueher sprang der Cursor dann
+        # an ihr vorbei und live wurde nie ein Verdacht gefunden (Track 84323).
         new_cursor = trs[-1]["t0"] + 1e-6
     return hits, new_cursor, full

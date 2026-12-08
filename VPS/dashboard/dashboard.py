@@ -1916,7 +1916,11 @@ def _analyzer_step():
     if not rows:
         with _ana_lock:
             _ana_prov = []
-        _ana_state.update(done_t=done_t, backlog=False)
+        # Keine Events seit done_t -> kein Track kann mehr offen sein: Grenze fuer die
+        # Folgepruefungen (Kot-Verdacht) mitziehen, sonst bleibt eine Kette bei Ruhe auf
+        # dem Rasen bis zum naechsten Event offen (84323: 26 min). Nur im Speicher;
+        # ana_done_t (Event-Abfrage) bleibt, wie es war.
+        _ana_state.update(done_t=max(done_t, hi - ANA_SAFE_GAP), backlog=False)
         return False
 
     backlog = len(rows) > ANA_CHUNK
