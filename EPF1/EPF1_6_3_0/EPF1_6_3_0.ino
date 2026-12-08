@@ -249,6 +249,19 @@ void reportServos() {
   say("Pan " + (a ? String(pp) + " Ticks (" + String(panTicksToDeg(pp), 1) + " Grad)" : String("keine Antwort")) +
       ", Tilt " + (b ? String(tp) + " Ticks" : String("keine Antwort")) +
       ", Pan-0 " + String(panOrigin) + ", " + String(pt) + "/" + String(tt) + " C");
+  // Kennung des Pan-Servos (STS-Registerkarte, ST3020/ST3215 gleich): Firmware 0/1,
+  // Modell 3/4 (LE), Spannungsgrenzen 0x0E/0x0F, Totzone 0x1A/0x1B, Ist-Spannung 0x3E (0,1 V)
+  uint8_t v[5] = {0}, lim[2] = {0}, db[2] = {0}, u = 0;
+  bool k = servoBus.readData(panServoID, 0x00, 5, v);
+  servoBus.readData(panServoID, 0x0E, 2, lim);
+  servoBus.readData(panServoID, 0x1A, 2, db);
+  servoBus.readData(panServoID, 0x3E, 1, &u);
+  if (!k) { say("Pan-Servo: Kennung nicht lesbar"); return; }
+  char s[120];
+  snprintf(s, sizeof(s), "Pan-Servo ID %d: Modell %u (0x%04X), FW %u.%u, Speisung %.1f V, Grenzen %.1f-%.1f V, Totzone %u/%u",
+           panServoID, (unsigned)(v[3] | (v[4] << 8)), (unsigned)(v[3] | (v[4] << 8)), v[0], v[1],
+           u / 10.0, lim[1] / 10.0, lim[0] / 10.0, db[0], db[1]);
+  say(s);
 }
 
 // ----------------------------------------------------------------- Kommandos
