@@ -167,6 +167,18 @@ static void initServos() {
     if (tiltPresent) tilt.setMode(ServoMode::POSITION);
 
     Serial.printf("Pan  ID %d: %s\n", MDV2_PAN_ID,  panOk ? "OK" : "FEHLT");
+    {   // Kennung Pan-Servo (STS-Registerkarte): FW 0/1, Modell 3/4 (LE, 777 = ST3215),
+        // Spannungsgrenzen 0x0E/0x0F, Totzone 0x1A/0x1B, Ist-Spannung 0x3E (0,1 V)
+        uint8_t v[5] = {0}, lim[2] = {0}, db[2] = {0}, u = 0;
+        if (bus.readData(MDV2_PAN_ID, 0x00, 5, v)) {
+            bus.readData(MDV2_PAN_ID, 0x0E, 2, lim);
+            bus.readData(MDV2_PAN_ID, 0x1A, 2, db);
+            bus.readData(MDV2_PAN_ID, 0x3E, 1, &u);
+            unsigned model = v[3] | (v[4] << 8);
+            Serial.printf("Pan-Servo: Modell %u (0x%04X), FW %u.%u, Speisung %.1f V, Grenzen %.1f-%.1f V, Totzone %u/%u\n",
+                          model, model, v[0], v[1], u / 10.0, lim[1] / 10.0, lim[0] / 10.0, db[0], db[1]);
+        } else Serial.println("Pan-Servo: Kennung nicht lesbar");
+    }
     Serial.printf("Tilt ID %d: %s\n", MDV2_TILT_ID, tiltPresent ? "OK" : "FEHLT (Sollwert wird gemeldet)");
 
     pan.moveTime(MDV2_PAN_ORIGIN, 1500, 400);
