@@ -21,14 +21,14 @@ Kupplung, von einem Befestigungsloch zum anderen:
 |---|---|---|---|---|---|
 | **TF1** | TOFSense-F (Lidar) | I2C (Pin 3/4) | I2C 0x08 | ja | I2C-Scan |
 | **LM1** | LaserMarker | nur Speisung | Busgerät #15, IP .182, UDP 23456 | ja | Heartbeat im Netz, nicht über die Kupplung |
-| **RX1** | X40 Laser-Rangefinder | Seriell (Pin 3/4), 19200 Bd | – | ja | Abfrage seriell (`LaserRangefinderAuto`) |
-| **RS1** | SEN0366 Laser-Rangefinder | Seriell (Pin 3/4), 9600 Bd | – | nein | Abfrage seriell (`LaserRangefinderAuto`) |
+| **RF1** | SEN0366 Laser-Rangefinder | Seriell (Pin 3/4), 9600 Bd | – | nein | Abfrage seriell (`LaserRangefinderAuto`) |
+| **RF2** | X40 Laser-Rangefinder | Seriell (Pin 3/4), 19200 Bd | – | ja | Abfrage seriell (`LaserRangefinderAuto`) |
 | **IR1** | IR-Strahler | heute Schaltleitung SDA (Pin 3); später Servobus | heute –; später Klasse 2, ID 32–47 | nein | heute nicht; später Servobus Reg. 3/4 |
 | **TH1** | Tilt-Kopf (Feetech SC15) | Servobus (Pin 5) | Servo-ID 4 | ja | Ping auf ID 4 |
 | **SP1** | Sprühkopf mit Spray-Kit 02 | Servobus (Pin 5) | Klasse 1, Block 1: ID 20–23 | nein | Servobus, ID 23 Reg. 3/4 |
 
-Die Kürzel (zwei Buchstaben und eine Zahl) sind ein **Vorschlag**. Die Nomenklatur ist
-noch in Arbeit.
+Kürzel: zwei Buchstaben für die Art des Kopfs (z. B. RF = Rangefinder), die Zahl
+unterscheidet die Ausführungen derselben Art. Die Nomenklatur ist noch in Arbeit.
 
 **Kaskadierbar** heisst: Der Kopf trägt oben wieder eine Kupplung und reicht alle
 Leitungen durch. Bei **I2C** und am **Servobus** können mehrere Köpfe gleichzeitig
@@ -47,15 +47,15 @@ Eigenständiges Busgerät **#15** (ESP32-C3, feste IP .182). Bezieht von der Kup
 die Speisung und wird über das Netz angesprochen, nicht über die Kupplung (UDP 23456,
 Kommandos 11 Hauptlaser, 13 Aux, 14 Pixel). Sitzt heute auf dem MapDiscoveryV2.
 
-### RX1 · X40
+### RF1 · SEN0366
+Laser-Rangefinder, seriell 9600 Baud, Bibliothek `LaserRangefinder_SEN0366`.
+`LaserRangefinderAuto` unterscheidet ihn vom X40. Nicht kaskadierbar.
+
+### RF2 · X40
 Laser-Rangefinder, seriell 19200 Baud. Antwortet zweiteilig: zuerst ein „D" als Echo,
 rund 1,8 s später der Messwert. Rund 33,5 m bedeutet „kein Ziel". Bibliothek
 `Laser_RangeFinder_X40`, die automatische Erkennung übernimmt `LaserRangefinderAuto`.
 Betriebsart `EPF1_MODE_X40`, Code `rangerX40.ino`.
-
-### RS1 · SEN0366
-Laser-Rangefinder, seriell 9600 Baud, Bibliothek `LaserRangefinder_SEN0366`.
-`LaserRangefinderAuto` unterscheidet ihn vom X40. Nicht kaskadierbar.
 
 ### IR1 · IR-Strahler
 Heute an der SDA-Leitung (Pin 3) geschaltet, HIGH = ein. Schalter AUS/EIN/AUTO wie beim
