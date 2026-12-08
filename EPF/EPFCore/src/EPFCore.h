@@ -8,12 +8,13 @@
 //    MODE_NAME     Kurzname der Funktion fuer Meldungen, z.B. "IR"
 //    MODE_STG      eigene Einstellungs-Bits (stg...), MODE_ACTIONS eigene Aktionen (act...)
 //    MODE_PAN_LIMIT_DEG  optional: Pan zusaetzlich auf +/- so viel um die 0 begrenzen
+//    EPF_HEAD_TH1  wenn der Tilt-Kopf TH1 montiert ist (sonst gibt es keinen Tilt)
 //  und stellt die Kopf-Funktionen bereit (siehe "Schnittstelle zum Kopf" unten).
 //  setup()/loop() des Programms rufen epfSetup()/epfLoop().
 //
 //  Kern, fuer alle Koepfe gleich:
 //  - WLAN per DHCP, HB, OTA, Einstellungen/Aktionen wie die anderen Geraete
-//  - Beim Start faehrt der Turm auf 0 (Pan-0 aus NVS, Default 2048; Tilt 0)
+//  - Beim Start faehrt der Turm auf 0 (Pan-0 aus NVS, Default 2048; mit TH1 auch Tilt 0)
 //  - Welt-Pose (NVS, poseReport, manuelle Pose 24-27 generisch in xComProc)
 //  - Stell-Protokoll fuer das CYD (EPFStell.h)
 //
@@ -22,7 +23,7 @@
 //    cmdRichtung  (1)     info = Pan-Winkel in Grad*10 relativ zur 0 (z.B. 900 = +90 Grad)
 //    cmdAdjustAngle (3)   info = neue Pan-0 in Servo-Ticks (0..4095), gespeichert, faehrt hin
 //  plus die des Kopfs (Scan: cmdCalibrate 18 = Rundumscan + Lokalisierung).
-//  Seriell (115200): ? Hilfe | p Servos | b IDs | a <grad> | t <grad> | 0 | z <ticks> | f/F + Kopf
+//  Seriell (115200): ? Hilfe | p Servos | b IDs | a <grad> | t <grad> (TH1) | 0 | z <ticks> | f/F + Kopf
 // =====================================================================
 #pragma once
 
@@ -58,10 +59,9 @@ Adafruit_NeoPixel pixel(1, pixelPin, NEO_RGB + NEO_KHZ800);
 #endif
 FeetechBus    servoBus(Serial1);
 FeetechST3020 pan(servoBus, panServoID);
-#if defined(TILT_SERVO_SC)
-FeetechSC15   tilt(servoBus, tiltServoID);
-#else
-FeetechST3020 tilt(servoBus, tiltServoID);
+#ifdef EPF_HEAD_TH1
+#include "EPFHeadTH1.h"
+FeetechSC15   tilt(servoBus, tiltServoID);   // Kopf TH1
 #endif
 
 #define USE_VPS_LOCALIZE
@@ -108,9 +108,19 @@ uint16_t clampPan(int32_t ticks) {
 }
 uint16_t panDegToTicks(float deg) { return clampPan(lroundf(panOrigin + deg * PAN_TICKS_PER_DEG)); }
 float panTicksToDeg(uint16_t t) { return ((int32_t)t - (int32_t)panOrigin) / PAN_TICKS_PER_DEG; }
+#ifdef EPF_HEAD_TH1
 uint16_t tiltDegToTicks(float deg) {
   deg = constrain(deg, -TILT_LIMIT_DEG, TILT_LIMIT_DEG);
   return (uint16_t)constrain((int32_t)lroundf(tiltServoOrigin + deg * TILT_TICKS_PER_DEG), 0, TILT_TICKS_MAX);
+}
+#endif
+// Tilt auf 0 - ohne TH1 nichts
+void tiltHome(uint16_t timeMs) {
+#ifdef EPF_HEAD_TH1
+  tilt.moveTime(tiltDegToTicks(0), timeMs, 400);
+#else
+  (void)timeMs;
+#endif
 }
 
 void sendHB() {
@@ -127,7 +137,7 @@ void panTo(uint16_t ticks, uint16_t timeMs, uint16_t speed) {
 
 void goHome(uint16_t timeMs = 1500) {
   panTo(panOrigin, timeMs, 400);
-  tilt.moveTime(tiltDegToTicks(0), timeMs, 400);
+  tiltHome(timeMs);
 }
 
 // ----------------------------------------------------------------- Pan-0 (NVS)
@@ -264,25 +274,30 @@ static void initServos() {
   FeetechST3020::Profile pPan;
   pPan.statusReturnLevel = 1; pPan.returnDelayUnits = 0; pPan.torqueOnAfterInit = true;
   bool okP = pan.init(pPan);
-#if defined(TILT_SERVO_SC)
-  FeetechSC15::Profile pTilt;
-#else
-  FeetechST3020::Profile pTilt;
-#endif
-  pTilt.statusReturnLevel = 1; pTilt.returnDelayUnits = 3; pTilt.torqueOnAfterInit = true;
-  bool okT = tilt.init(pTilt);
   pan.setMode(ServoMode::POSITION);
+  Serial << "Servo Pan: " << (okP ? "OK" : "FAIL") << endl;
+#ifdef EPF_HEAD_TH1
+  FeetechSC15::Profile pTilt;
+  pTilt.statusReturnLevel = 1; pTilt.returnDelayUnits = 3; pTilt.torqueOnAfterInit = true;   // Antworten staffeln
+  bool okT = tilt.init(pTilt);
   tilt.setMode(ServoMode::POSITION);
-  Serial << "Servos: Pan " << (okP ? "OK" : "FAIL") << ", Tilt " << (okT ? "OK" : "FAIL") << endl;
+  Serial << "Kopf TH1 Tilt: " << (okT ? "OK" : "FAIL") << endl;
+#endif
 }
 
 void reportServos() {
-  uint16_t pp = 0, tp = 0; uint8_t pt = 0, tt = 0;
-  bool a = pan.readPresentPosition(pp), b = tilt.readPresentPosition(tp);
-  pan.readCurrentTemperature(pt); tilt.readCurrentTemperature(tt);
+  uint16_t pp = 0; uint8_t pt = 0;
+  bool a = pan.readPresentPosition(pp);
+  pan.readCurrentTemperature(pt);
+  String tiltTxt = "";
+#ifdef EPF_HEAD_TH1
+  uint16_t tp = 0; uint8_t tt = 0;
+  bool b = tilt.readPresentPosition(tp);
+  tilt.readCurrentTemperature(tt);
+  tiltTxt = ", TH1 Tilt " + (b ? String(tp) + " Ticks, " + String(tt) + " C" : String("keine Antwort"));
+#endif
   say("Pan " + (a ? String(pp) + " Ticks (" + String(panTicksToDeg(pp), 1) + " Grad)" : String("keine Antwort")) +
-      ", Tilt " + (b ? String(tp) + " Ticks" : String("keine Antwort")) +
-      ", Pan-0 " + String(panOrigin) + ", " + String(pt) + "/" + String(tt) + " C");
+      ", Pan-0 " + String(panOrigin) + ", " + String(pt) + " C" + tiltTxt);
   // Kennung des Pan-Servos (STS-Registerkarte, ST3020/ST3215 gleich): Firmware 0/1,
   // Modell 3/4 (LE), Spannungsgrenzen 0x0E/0x0F, Totzone 0x1A/0x1B, Ist-Spannung 0x3E (0,1 V)
   uint8_t v[5] = {0}, lim[2] = {0}, db[2] = {0}, u = 0;
@@ -347,13 +362,23 @@ static void handleSerial() {
       Serial << "Bus-Suche fertig" << endl;
     } break;
     case 'a': panTo(panDegToTicks(arg), 1000, 400); Serial << "Pan -> " << arg << endl; break;
+#ifdef EPF_HEAD_TH1
     case 't': tilt.moveTime(tiltDegToTicks(arg), 800, 400); Serial << "Tilt -> " << arg << endl; break;
+#endif
     case '0': goHome(); Serial << "auf 0" << endl; break;
     case 'z': if (arg >= 0 && arg <= 4095) { panOrigin = (uint16_t)arg; saveOrigin(); goHome();
                 Serial << "Pan-0 = " << panOrigin << endl; } break;
-    case 'f': pan.setTorque(false); tilt.setTorque(false); Serial << "Drehmoment AUS" << endl; break;
-    case 'F': pan.setTorque(true);  tilt.setTorque(true);  Serial << "Drehmoment EIN" << endl; break;
-    default:  Serial << EPF_PROGRAM << " | p Servos | b Servo-IDs suchen | a <grad> | t <grad> | 0 | z <ticks> | f/F | "
+    case 'f': pan.setTorque(false);
+#ifdef EPF_HEAD_TH1
+              tilt.setTorque(false);
+#endif
+              Serial << "Drehmoment AUS" << endl; break;
+    case 'F': pan.setTorque(true);
+#ifdef EPF_HEAD_TH1
+              tilt.setTorque(true);
+#endif
+              Serial << "Drehmoment EIN" << endl; break;
+    default:  Serial << EPF_PROGRAM <<  " | p Servos | b Servo-IDs suchen | a <grad> | t <grad> (nur TH1) | 0 | z <ticks> | f/F | "
                      << modeHelp() << endl;
   }
 }

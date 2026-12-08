@@ -51,7 +51,7 @@ void doScan() {
   say("Rundumscan startet (ganzes Pan-Fenster, Schritt " + String(scanStepDeg) + " Grad, Pan-0 = " + String(panOrigin) + " Ticks)");
   setPix(0x000020);
   memset(scanBins, 0, sizeof(scanBins));
-  tilt.moveTime(tiltDegToTicks(0), 800, 400);
+  tiltHome(800);
   // ganzes physisches Fenster, immer von unten angefahren (Getriebespiel einseitig);
   // Bin = Ist-Winkel relativ zur 0
   pan.moveTime(max(0, PAN_PHYS_MIN - (int)(5 * PAN_TICKS_PER_DEG)), 2500, 400);

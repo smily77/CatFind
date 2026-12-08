@@ -1,6 +1,6 @@
 // EPF1 Hardware-Test (ohne WLAN/Bus) - erste Inbetriebnahme am USB-Monitor, 115200 Baud
 //
-// Prueft Servo-Bus (Pan + Tilt), Pixel und I2C (Slave-Port GPIO7/8, AUX GPIO5/6) einzeln.
+// Prueft Servo-Bus (Pan des Turms + Tilt des Kopfs TH1, falls aufgesteckt), Pixel und I2C (Slave-Port GPIO7/8, AUX GPIO5/6) einzeln.
 // Befehle (eine Zeile, Enter):
 //   ?          Hilfe
 //   p          Ping + Ist-Position/Temperatur beider Servos
@@ -22,14 +22,11 @@
 #include <FeetechSC15.h>
 #define EPF_TURM 1                // Hardware aus EPFCore (EPFHw.h)
 #include <EPFHw.h>
+#include <EPFHeadTH1.h>          // Tilt-Kopf TH1 (SC15) - gehoert zum Kopf, nicht zum Turm
 
 FeetechBus    bus(Serial1);
 FeetechST3020 pan(bus, panServoID);
-#if defined(TILT_SERVO_SC)
-FeetechSC15   tilt(bus, tiltServoID);
-#else
-FeetechST3020 tilt(bus, tiltServoID);
-#endif
+FeetechSC15   tilt(bus, tiltServoID);           // Kopf TH1
 Adafruit_NeoPixel pixel(1, pixelPin, NEO_RGB + NEO_KHZ800);
 
 static uint16_t panDegToTicks(float deg) {
@@ -81,11 +78,7 @@ static void busScan() {
 
 static void help() {
   Serial.println(F("p | b | a <grad> | t <grad> | 0 | f/F | w r g n o | i | ?"));
-#if defined(TILT_SERVO_SC)
-  Serial.println(F("Tilt: SC-Servo (TILT_SERVO_SC)"));
-#else
-  Serial.println(F("Tilt: ST-Servo (TILT_SERVO_ST)"));
-#endif
+  Serial.println(F("Tilt = Kopf TH1 (SC15, ID 4), nur wenn aufgesteckt"));
 }
 
 void setup() {
@@ -99,14 +92,10 @@ void setup() {
   FeetechST3020::Profile pPan;
   pPan.statusReturnLevel = 1; pPan.returnDelayUnits = 0; pPan.torqueOnAfterInit = true;
   Serial.printf("Pan  init: %s\n", pan.init(pPan) ? "OK" : "FAIL");
-#if defined(TILT_SERVO_SC)
   FeetechSC15::Profile pTilt;
-#else
-  FeetechST3020::Profile pTilt;
-#endif
   pTilt.statusReturnLevel = 1; pTilt.returnDelayUnits = 3;   // Antworten staffeln (geteilter Bus)
   pTilt.torqueOnAfterInit = true;
-  Serial.printf("Tilt init: %s\n", tilt.init(pTilt) ? "OK" : "FAIL");
+  Serial.printf("TH1 Tilt init: %s\n", tilt.init(pTilt) ? "OK" : "fehlt (kein TH1?)");
   pan.setMode(ServoMode::POSITION);
   tilt.setMode(ServoMode::POSITION);
   report("Pan ", pan, true);

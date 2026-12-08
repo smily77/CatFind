@@ -58,9 +58,13 @@ Servo, ID) wählt `#define EPF_TURM 0|1` vor dem Einbinden.
 | `EPFStell.h` | Stell-Protokoll (UDP 4330), auch für das CYD |
 | `EPFCore.h` | Kern; das Programm ruft `epfSetup()`/`epfLoop()` und liefert die `mode...`-Funktionen |
 | `EPFScan.h` | Rundumscan für Entfernungsmesser-Köpfe; das Programm liefert die `ranger...`-Funktionen |
+| `EPFServo.h` | Servo-Bus und Pan-Geometrie, ohne Board-Prüfung (auch für das CYD) |
+| `EPFHeadTH1.h` | Kopf TH1 (Tilt, SC15); Programme mit TH1 setzen `EPF_HEAD_TH1` |
 
 Ein Programm setzt vor `#include <EPFCore.h>`: `EPF_TURM`, `EPF_PROGRAM`, `MODE_NAME`,
-`MODE_STG`, `MODE_ACTIONS`, optional `MODE_PAN_LIMIT_DEG`.
+`MODE_STG`, `MODE_ACTIONS`, optional `MODE_PAN_LIMIT_DEG` und `EPF_HEAD_TH1`.
+
+**Der Tilt gehört zum Kopf TH1, nicht zum Turm.** Ohne `EPF_HEAD_TH1` hat ein Programm keinen Tilt.
 
 **Einbindung:** Die Bibliothek liegt nur im Repo. `Arduino/libraries/EPFCore` ist eine
 Verzeichnis-Junction darauf (keine Adminrechte nötig). Auf einem neuen Rechner einmal:

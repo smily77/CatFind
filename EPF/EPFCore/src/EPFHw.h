@@ -3,11 +3,12 @@
 // Das Programm waehlt den Turm VOR dem Einbinden:  #define EPF_TURM 1   (bzw. 0)
 // Gemeinsam fuer die Turm-Programme (ueber EPFCore.h) und den Hardware-Test.
 //
-//   EPF1 = Busgeraet #23: Seeed XIAO ESP32-S3, Pan ST3215, Tilt ST-Servo.
+//   EPF1 = Busgeraet #23: Seeed XIAO ESP32-S3, Pan ST3215.
 //          Board esp32:esp32:XIAO_ESP32S3. Schema: EPF/Schema_EPF1.pdf (gedreht gescannt).
-//   EPF0 = Busgeraet #24: Drehturm des MapDiscovery, ESP32 Dev, Pan ST3020 an 12 V,
-//          Tilt SC15. Board esp32:esp32:esp32. Pins aus MapDiscoveryV2/Common/MDV2Config.h.
+//   EPF0 = Busgeraet #24: Drehturm des MapDiscovery, ESP32 Dev, Pan ST3020 an 12 V.
+//          Board esp32:esp32:esp32. Pins aus MapDiscoveryV2/Common/MDV2Config.h.
 //          Als Busgeraet NOCH NICHT GETESTET; Status-Pixel und AUX-Stecker unbekannt.
+//   Der Tilt gehoert zum Kopf TH1 (EPFHeadTH1.h), nicht zum Turm.
 #pragma once
 
 #ifndef EPF_TURM
@@ -22,7 +23,6 @@
   #define EPF_ID          EPF1          // Busgeraet #23 (xComDef6_3.h)
   #define EPF_NAME        "EPF1"
   #define EPF_NVS         "epf1"        // Pan-0 im NVS (Namensraum NICHT aendern: Pan-0 ginge verloren)
-  #define TILT_SERVO_ST
   // Servo-Bus: TX --[1kΩ]--+-- Servo-Datenleitung, RX direkt
   #define SERVO_TX_PIN    1             // GPIO1 / D0 (ueber 1 kΩ)
   #define SERVO_RX_PIN    2             // GPIO2 / D1 (direkt)
@@ -40,7 +40,6 @@
   #define EPF_ID          EPF0          // Busgeraet #24 (xComDef6_3.h)
   #define EPF_NAME        "EPF0"
   #define EPF_NVS         "epf0"
-  #define TILT_SERVO_SC
   #define SERVO_TX_PIN    16
   #define SERVO_RX_PIN    17
   #define SLAVE_PIN_A     26            // wie MapDiscovery: ESP-RX (Sensor-TX)
@@ -48,21 +47,6 @@
   #define pixelPin        -1            // kein Status-Pixel bekannt
 #else
   #error "EPF_TURM muss 0 oder 1 sein"
-#endif
-
-// ── Tilt-Servo-Typ (je Turm oben gesetzt) ─────────────────────────────────────
-//   TILT_SERVO_ST -> ST-Servo (ST3020/ST3215) - 4096 Ticks/360°, Origin 2048
-//   TILT_SERVO_SC -> SC-Servo (SC15)          - 1024 Ticks/180°, Origin 680
-#if defined(TILT_SERVO_ST) && defined(TILT_SERVO_SC)
-  #error "TILT_SERVO_ST und TILT_SERVO_SC gleichzeitig gesetzt"
-#elif defined(TILT_SERVO_SC)
-  #define tiltServoOrigin    680
-  #define TILT_TICKS_PER_DEG (1024.0f / 180.0f)
-  #define TILT_TICKS_MAX     1023
-#elif defined(TILT_SERVO_ST)
-  #define tiltServoOrigin    2048
-  #define TILT_TICKS_PER_DEG (4096.0f / 360.0f)
-  #define TILT_TICKS_MAX     4095
 #endif
 
 #include "EPFServo.h"

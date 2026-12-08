@@ -5,7 +5,7 @@
 Seit 2026-12-08 liegt alles unter `EPF/`: Nomenklatur in [README.md](README.md), Köpfe in
 [Koepfe.md](Koepfe.md), gemeinsamer Code in der Bibliothek `EPFCore`.
 
-EPF1 ist ein neues Gerät im CatFinder-Netz: ein **Drehturm** (Pan + Tilt), auf dem
+EPF1 ist ein neues Gerät im CatFinder-Netz: ein **Drehturm** (Pan), auf dem
 verschiedene Elemente montiert werden können, z. B. Lidar, Lichter oder Laser. Die
 Firmware gibt es **je Kopf ein Programm** (früher Betriebsarten `EPF1_MODE_...`):
 `EPF1_TF1_Scan_6_3_0` (TOFSense-F), `EPF1_RF2_Scan_6_3_0` (X40), `EPF1_IR1_IRSpot_6_3_0` (IR-Strahler).
@@ -26,8 +26,8 @@ Firmware gibt es **je Kopf ein Programm** (früher Betriebsarten `EPF1_MODE_...`
 
 - **Mechanik und Elektronik** = „Turn Base Compact“ von MapDiscovery
   (`../MapDiscovery/PanTiltHead_WM`, `TurnBaseConfig.h`): **Seeed XIAO ESP32-S3**.
-  Beim EPF1 ist der Tilt ein ST-Servo, beim EPF0 (MapDiscovery-Turm) ein SC15; `EPFHw.h`
-  wählt das je Turm (`EPF_TURM`).
+  **Der Tilt gehört nicht zum Turm, sondern zum Kopf TH1** (SC15, `EPFHeadTH1.h`); ein
+  Programm mit TH1 im Namen setzt `EPF_HEAD_TH1`.
 - Schema: `Schema_EPF1.pdf` (gedreht gescannt).
 
 ## Pinbelegung (XIAO ESP32-S3, aus dem Schema)
@@ -56,7 +56,7 @@ Firmware gibt es **je Kopf ein Programm** (früher Betriebsarten `EPF1_MODE_...`
 | Achse | Typ | ID | Origin | Umrechnung | Grenze (vorläufig, aus MapDiscovery) |
 |---|---|---|---|---|---|
 | Pan | Feetech ST3215 (EPF0: ST3020) | 2 | 2048 | 4096 Ticks/360° | ±170° |
-| Tilt | ST (EPF1) / SC15 (EPF0) | 4 | 2048 / 680 | 4096/360° bzw. 1024/180° | ±30° |
+| Tilt (Kopf TH1, nicht Turm) | SC15 | 4 | 680 | 1024/180° | ±30° |
 
 - Servo-Bus mit 1 Mbit/s, Library `FeetechBusServos` (smily77/SerialServo).
 - ST und SC sind verschiedene Klassen (`FeetechST3020` / `FeetechSC15`), weil ihre
@@ -71,7 +71,8 @@ Firmware gibt es **je Kopf ein Programm** (früher Betriebsarten `EPF1_MODE_...`
 
 | Datei | Zweck |
 |---|---|
-| `EPFCore/src/EPFHw.h` | Pins, Servo-IDs, Origins, Tilt-Typ je Turm (`EPF_TURM` 0/1). Gemeinsam für Test und Programme |
+| `EPFCore/src/EPFHw.h` | Pins, Board, NVS je Turm (`EPF_TURM` 0/1). Gemeinsam für Test und Programme |
+| `EPFCore/src/EPFHeadTH1.h` | Kopf TH1 (Tilt, SC15): nur für Programme mit `EPF_HEAD_TH1` |
 | `EPFCore/src/EPFCore.h` | Kern: Bus, Servos, Pan-0, Pose, OTA, Kommandos, Stell-Protokoll |
 | `EPFCore/src/EPFScan.h` | Rundumscan → VPS `/localize`, für Entfernungsmesser-Köpfe |
 | `EPF1_TF1_Scan_6_3_0/` | TOFSense-F (`rangerTOF.ino`) |
@@ -92,7 +93,7 @@ Monitor auf 115200 Baud. Beim Start fährt der Test **nichts** an. Er pingt nur
 die Servos und meldet ihre Ist-Position. Danach mit `?` die Befehle anzeigen.
 Reihenfolge:
 
-1. `p`: beide Servos antworten? Fehlt einer, ID prüfen (Pan 2, Tilt 4).
+1. `p`: Pan antwortet (ID 2)? Tilt (ID 4) nur, wenn der Kopf TH1 aufgesteckt ist.
 2. `f`: Drehmoment aus, Turm von Hand drehen, mit `p` die Richtung prüfen.
 3. `0`: auf Origin fahren, dann `a 30`, `t 10` usw.
 4. `L/l`, `S/s`, `X/x`, `w r g b o`: einzelne Ausgänge prüfen.
@@ -102,7 +103,7 @@ Reihenfolge:
 
 - **Gerät #23 `EPF1`**, Typ `Turret`, DHCP. Der LaserMarker (#15)
   bleibt ein eigenes Gerät und wird vom Turm nur gespeist.
-- Beim Start fährt der Turm **auf 0** (Pan-0 aus NVS, Default 2048 Ticks; Tilt 0).
+- Beim Start fährt der Turm **auf 0** (Pan-0 aus NVS, Default 2048 Ticks; mit TH1 auch Tilt 0).
 - **TOFSense-F** am Slave-Port, beim Start automatisch gesucht: UART 921600 (beide
   Richtungen), dann I2C 0x08..0x17 (beide Richtungen). Dieses Modul: I2C 0x08.
   Gültig = **Status 1** (empirisch: alle Raummessungen 0,5–2,7 m hatten Status 1),
@@ -131,8 +132,8 @@ nicht, solange sie von EPF1 nichts brauchen. Neu geflasht sind Manager und VPS.
 
 ## Offen
 
-1. Tilt-Servo: am Bus antwortet nur ID 2 (Pan), kein Servo mit ID 4.
+1. ~~Tilt-Servo antwortet nicht~~: erledigt, der Tilt gehört zum Kopf TH1 (2026-12-08).
 2. Pan-0 am realen Turm anpassen (`cmdAdjustAngle` / seriell `z`).
-3. Endlagen Pan/Tilt messen und in `EPFCore/src/EPFHw.h` eintragen.
+3. Endlagen Pan messen (`EPFServo.h`), Tilt (`EPFHeadTH1.h`).
 4. Reicht der TOFSense-F-Scan (ein Strahl, 1°) für eine sichere Pose?
 5. Aufgabe im Netz nach der Pose (Laser/Licht nachführen, Lidar-Detektion).
