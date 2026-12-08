@@ -1189,6 +1189,9 @@ gebaut, Skizze des Users vom 2026-12-06):
   laufen damit nur die 6 Leitungen der Kupplung, egal wie viele Funktionen der Kopf hat.
 - **Doppelsprüher:** zwei gestapelte Sprühköpfe mit verschiedener Adresse.
 - **Später:** Der IR-Scheinwerfer wird nach demselben Prinzip umgebaut.
+- **Liste aller Köpfe** mit Kürzel, Leitung, Adresse/ID und Kaskadierbarkeit:
+  `EPF/Koepfe.md`. Heute: TOFSense-F, LaserMarker, X40, SEN0366, IR-Strahler, Tilt-Kopf,
+  Sprühkopf mit Spray-Kit 02.
 
 ### Bus-IDs
 Die Bibliothek `FeetechBusServos` (`ping`, `writeData`, `readData`) bedient die Köpfe
