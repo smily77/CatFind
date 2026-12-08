@@ -1,7 +1,16 @@
 # EPF – Drehtürme und Köpfe
 
-Stand 2026-12-08, Nomenklatur festgelegt mit dem User. Die Umstellung der bestehenden
-Programme (heute `EPF1/EPF1_6_3_0`) folgt.
+Stand 2026-12-08, Nomenklatur festgelegt mit dem User und umgesetzt.
+
+| Ordner | Inhalt |
+|---|---|
+| `EPFCore/` | Bibliothek (per Junction in `Arduino/libraries/EPFCore`, siehe unten) |
+| `EPF1_IR1_IRSpot_6_3_0/` | EPF1 mit IR-Strahler (läuft in der Hecke) |
+| `EPF1_TF1_Scan_6_3_0/` | EPF1 mit TOFSense-F, Rundumscan |
+| `EPF1_RF2_Scan_6_3_0/` | EPF1 mit X40, Rundumscan |
+| `Hilfsprogramme/` | `EPF1_HwTest` (Inbetriebnahme), `EPF1_Stell` (CYD-Stellgerät) |
+| `EPF1.md`, `Schema_EPF1.pdf` | Hardware und Geschichte des EPF1 |
+| `Koepfe.md` | alle Köpfe mit Kürzel, Leitung, Adresse/ID |
 
 ## Türme
 
@@ -39,9 +48,29 @@ Beispiele:
 ## Gemeinsamer Code: Bibliothek EPFCore
 
 Was alle Turm-Programme brauchen (Servobus, Pan-0, Pose, xCom-Bus, OTA, Stell-Protokoll),
-kommt in die Bibliothek **EPFCore**. Die Programme enthalten nur noch den
+steckt in der Bibliothek **EPFCore**. Die Programme enthalten nur noch den
 kopfspezifischen Teil. Die Hardware-Unterschiede zwischen EPF0 und EPF1 (Board, Pins,
-Servo, ID) wählt eine Compiler-Direktive.
+Servo, ID) wählt `#define EPF_TURM 0|1` vor dem Einbinden.
+
+| Datei | Inhalt |
+|---|---|
+| `EPFHw.h` | Hardware je Turm (Board-Prüfung, Pins, Servos, NVS-Name) |
+| `EPFStell.h` | Stell-Protokoll (UDP 4330), auch für das CYD |
+| `EPFCore.h` | Kern; das Programm ruft `epfSetup()`/`epfLoop()` und liefert die `mode...`-Funktionen |
+| `EPFScan.h` | Rundumscan für Entfernungsmesser-Köpfe; das Programm liefert die `ranger...`-Funktionen |
+
+Ein Programm setzt vor `#include <EPFCore.h>`: `EPF_TURM`, `EPF_PROGRAM`, `MODE_NAME`,
+`MODE_STG`, `MODE_ACTIONS`, optional `MODE_PAN_LIMIT_DEG`.
+
+**Einbindung:** Die Bibliothek liegt nur im Repo. `Arduino/libraries/EPFCore` ist eine
+Verzeichnis-Junction darauf (keine Adminrechte nötig). Auf einem neuen Rechner einmal:
+
+```bat
+mklink /J "%USERPROFILE%\Documents\Arduino\libraries\EPFCore" "%USERPROFILE%\Documents\GitHub\CatFind\EPF\EPFCore"
+```
+
+**EPF0:** In `EPFHw.h` vorbereitet (ESP32 Dev, Pins wie MapDiscovery), als Busgerät #24
+noch nicht getestet; Status-Pixel und AUX-Stecker sind dort noch unbekannt.
 
 ## Hilfs- und Testprogramme
 

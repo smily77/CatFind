@@ -1,11 +1,39 @@
-// modeScan.ino -- EPF1-Betriebsarten mit Entfernungsmesser am Slave-Port (GPIO7/8)
-//   EPF1_MODE_LIDAR -> TOFSense-F   (rangerTOF.ino)
-//   EPF1_MODE_X40   -> X40-Laser    (rangerX40.ino)
-// Rundumscan ueber das ganze Pan-Fenster in 1-Grad-Schritten -> 360-Bin-Scan (mm,
-// 0 = ungueltig) an den VPS-Localizer (/localize, wie LidarC1). Automatisch
-// AUTO_SCAN_DELAY_MS nach dem Boot und per Aktion "Kalibrieren" / CYD SCAN.
-// Eine vorhandene Pose wird nicht ueberschrieben (siehe unten).
-#if defined(EPF1_MODE_LIDAR) || defined(EPF1_MODE_X40)
+// EPFScan.h -- EPFCore: Rundumscan fuer Koepfe mit Entfernungsmesser (TF1, RF1, RF2)
+// Nach EPFCore.h einbinden. Das Programm setzt RANGER_NAME und liefert die
+// ranger...-Funktionen (unten deklariert) fuer seinen Entfernungsmesser.
+// Rundumscan ueber das ganze Pan-Fenster -> 360-Bin-Scan (mm, 0 = ungueltig) an den
+// VPS-Localizer (/localize, wie LidarC1). Automatisch AUTO_SCAN_DELAY_MS nach dem Boot
+// und per Aktion "Kalibrieren" / CYD SCAN. Eine vorhandene Pose wird nicht ueberschrieben.
+// Die Kopf-Schnittstelle (modeSetup/-Loop/-Command/...) stellt diese Datei bereit.
+#pragma once
+
+#ifndef RANGER_NAME
+  #error "RANGER_NAME fehlt (Name des Entfernungsmessers fuer Meldungen)"
+#endif
+
+// Immer von derselben Seite angefahren (Getriebespiel einseitig), je Schritt eine Messung.
+// Bins ausserhalb (Kabel-Sperrbereich hinten) bleiben 0 = ungueltig.
+#ifndef SCAN_STEP_MS
+#define SCAN_STEP_MS      40        // Fahrzeit je 1-Grad-Schritt
+#endif
+#ifndef SCAN_SETTLE_MS
+#define SCAN_SETTLE_MS    60        // danach ausschwingen lassen
+#endif
+#define SCAN_STEP_DEFAULT  1        // Schrittweite in Grad (Befehl ohne Angabe)
+#define SCAN_STEP_AUTO     5        // Auto-Scan nach dem Boot: Grobscan
+#define SCAN_SAMPLE_TO_MS 400       // so lange hoechstens auf eine neue Messung warten
+#define AUTO_SCAN_DELAY_MS 30000UL  // nach dem Boot so lange warten (Turm aufstellen, weggehen)
+#define LOC_MIN_INLIER     0.60f    // Quality-Gate wie LidarC1
+
+// --- Entfernungsmesser (im Programm umgesetzt) -------------------------------------
+bool     rangerFind();                  // suchen, true = gefunden
+bool     rangerPresent();
+void     rangerPoll();                  // laufend aufgerufen (z.B. UART-Puffer leeren)
+void     rangerScanBegin();
+void     rangerScanEnd();
+bool     rangerLaser(bool on);          // false = kein schaltbarer Laser
+uint16_t rangerMeasure(uint16_t& st);   // mm (0 = ungueltig), st: 0 gueltig, 0xFFFF keine Messung
+void     rangerTest();
 
 bool     scanRequested = false, autoScanDone = false;
 int      scanStepDeg = 1;                              // Schrittweite des naechsten Scans
@@ -17,12 +45,6 @@ void requestScan(int step) {
   scanRequested = true;
 }
 
-static void doScanAndLocalize() {
-  busy = true;
-  doScan();
-  busy = false;
-}
-
 void doScan() {
   if (!rangerPresent()) rangerFind();
   if (!rangerPresent()) { say("Scan abgebrochen: kein " RANGER_NAME); return; }
@@ -30,8 +52,8 @@ void doScan() {
   setPix(0x000020);
   memset(scanBins, 0, sizeof(scanBins));
   tilt.moveTime(tiltDegToTicks(0), 800, 400);
-  // ganzes physisches Fenster in 1-Grad-Schritten, immer von unten angefahren
-  // (Getriebespiel einseitig); Bin = Ist-Winkel relativ zur 0
+  // ganzes physisches Fenster, immer von unten angefahren (Getriebespiel einseitig);
+  // Bin = Ist-Winkel relativ zur 0
   pan.moveTime(max(0, PAN_PHYS_MIN - (int)(5 * PAN_TICKS_PER_DEG)), 2500, 400);
   waitMs(2800);
   rangerScanBegin();
@@ -61,9 +83,9 @@ void doScan() {
   for (int i = 0; i < 360; i++) {
     if (!scanBins[i]) continue;
     line += String(i) + ":" + String(scanBins[i]) + " ";
-    if (line.length() > 170) { sendUdpTextln("EPF1 scan " + line); line = ""; waitMs(30); }
+    if (line.length() > 170) { sendUdpTextln(String(EPF_NAME) + " scan " + line); line = ""; waitMs(30); }
   }
-  if (line.length()) sendUdpTextln("EPF1 scan " + line);
+  if (line.length()) sendUdpTextln(String(EPF_NAME) + " scan " + line);
 
   if (nValid < 8) { say("zu wenige Messungen - keine Lokalisierung"); setPix(idleColor()); return; }
   setPix(0x200020);
@@ -93,11 +115,17 @@ void doScan() {
   setPix(idleColor());
 }
 
+static void doScanAndLocalize() {
+  busy = true;
+  doScan();
+  busy = false;
+}
+
 // ----------------------------------------------------------------- Schnittstelle zum Kern
 void modeSetup() {
   rangerFind();
   if (rangerPresent()) rangerTest();
-  say("Betriebsart " MODE_NAME " bereit, Rundumscan in " + String(AUTO_SCAN_DELAY_MS / 1000) + " s");
+  say("Kopf " MODE_NAME " bereit, Rundumscan in " + String(AUTO_SCAN_DELAY_MS / 1000) + " s");
 }
 
 void modeLoop() {
@@ -130,5 +158,3 @@ bool modeSerial(char c, float arg) {
   }
   return false;
 }
-
-#endif  // EPF1_MODE_LIDAR || EPF1_MODE_X40

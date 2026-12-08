@@ -12,7 +12,7 @@
 //  Der Fahrbereich ist das physische Fenster 2048 +/-170 Grad (Kabel), unabhaengig
 //  von der 0.
 //
-//  Protokoll: Stell-Protokoll aus ../EPF1Config.h (UDP 4330, kein xCom). Das CYD
+//  Protokoll: Stell-Protokoll aus EPFCore/EPFStell.h (UDP 4330, kein xCom). Das CYD
 //  sucht den EPF1 per Broadcast und merkt sich dann dessen IP (DHCP).
 //  Board: CYD28 (ESP32-2432S028), FQBN esp32:esp32:esp32, per USB-COM flashen.
 // =============================================================================
@@ -23,7 +23,8 @@
 #include <LovyanGFX.hpp>
 #define LGFX_AUTODETECT
 #include <LGFX_AUTODETECT.hpp>
-#include "../EPF1Config.h"
+#include <EPFServo.h>       // Pan-Geometrie aus EPFCore
+#include <EPFStell.h>       // Stell-Protokoll aus EPFCore
 
 LGFX gfx;
 

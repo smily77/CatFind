@@ -12,7 +12,7 @@
 //   i          I2C-Scan Slave-Port (beide Richtungen) und AUX
 //
 // Board: Seeed XIAO ESP32-S3
-//   arduino-cli compile --fqbn esp32:esp32:XIAO_ESP32S3 EPF1/EPF1_HwTest
+//   arduino-cli compile --fqbn esp32:esp32:XIAO_ESP32S3 EPF/Hilfsprogramme/EPF1_HwTest
 
 #include <Arduino.h>
 #include <Wire.h>
@@ -20,7 +20,8 @@
 #include <FeetechBus.h>
 #include <FeetechST3020.h>
 #include <FeetechSC15.h>
-#include "../EPF1Config.h"
+#define EPF_TURM 1                // Hardware aus EPFCore (EPFHw.h)
+#include <EPFHw.h>
 
 FeetechBus    bus(Serial1);
 FeetechST3020 pan(bus, panServoID);

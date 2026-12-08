@@ -40,7 +40,7 @@ der Kopf darüber die AUX-Leitungen nicht braucht.
 
 ### TF1 · TOFSense-F
 Lidar-Entfernungsmesser an I2C, Adresse 0x08. Gültige Messung = Status 1 (empirisch,
-EPF1 2026-11-14). Betriebsart `EPF1_MODE_LIDAR`, Code `rangerTOF.ino`.
+EPF1 2026-11-14). Programm `EPF1_TF1_Scan_6_3_0` (`rangerTOF.ino`).
 
 ### LM1 · LaserMarker
 Eigenständiges Busgerät **#15** (ESP32-C3, feste IP .182). Bezieht von der Kupplung nur
@@ -55,12 +55,12 @@ Laser-Rangefinder, seriell 9600 Baud, Bibliothek `LaserRangefinder_SEN0366`.
 Laser-Rangefinder, seriell 19200 Baud. Antwortet zweiteilig: zuerst ein „D" als Echo,
 rund 1,8 s später der Messwert. Rund 33,5 m bedeutet „kein Ziel". Bibliothek
 `Laser_RangeFinder_X40`, die automatische Erkennung übernimmt `LaserRangefinderAuto`.
-Betriebsart `EPF1_MODE_X40`, Code `rangerX40.ino`.
+Programm `EPF1_RF2_Scan_6_3_0` (`rangerX40.ino`).
 
 ### IR1 · IR-Strahler
 Heute an der SDA-Leitung (Pin 3) geschaltet, HIGH = ein. Schalter AUS/EIN/AUTO wie beim
-Dome-C1, AUTO = 60 s nach catObserved, dreht zur Katze. Betriebsart `EPF1_MODE_IR`, Code
-`modeIR.ino`. Solange er in der Hecke steht, ist Pan auf ±85° begrenzt.
+Dome-C1, AUTO = 60 s nach catObserved, dreht zur Katze. Programm
+`EPF1_IR1_IRSpot_6_3_0`. Solange er in der Hecke steht, ist Pan auf ±85° begrenzt.
 **Umbau geplant:** eigener Controller (RP2040-Zero, bestellt) am Servobus wie der
 Sprühkopf, Klasse 2 (ID 32–47). Danach meldet er sich am Bus selbst.
 

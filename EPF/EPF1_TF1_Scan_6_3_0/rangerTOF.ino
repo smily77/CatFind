@@ -1,7 +1,6 @@
 // rangerTOF.ino -- Entfernungsmesser TOFSense-F (Nooploop) fuer die Scan-Betriebsart
 // Beim Start gesucht: zuerst UART (Werkseinstellung, 921600 Baud, aktive Ausgabe), beide
 // Pin-Richtungen; dann I2C (0x08..0x17), beide Pin-Richtungen.
-#if defined(EPF1_MODE_LIDAR)
 
 enum TofLink { TOF_NONE, TOF_UART, TOF_I2C };
 TofLink  tofLink = TOF_NONE;
@@ -138,4 +137,3 @@ void rangerTest() {
   }
 }
 
-#endif  // EPF1_MODE_LIDAR

@@ -1,13 +1,39 @@
-// modeIR.ino -- EPF1-Betriebsart IR-Strahler (EPF1_MODE_IR)
-// Der Strahler haengt an der Schaltleitung IR_PIN (Slave-Port SDA, GPIO7): HIGH = ein.
-// Schalter wie beim Dome-C1 (stgIrLight + stgIrAuto, VPS/Display zeigen AUS/EIN/AUTO):
-//   AUS  -> aus
-//   EIN  -> dauernd ein, der Turm bleibt, wo er steht (cmdRichtung/CYD drehen ihn)
-//   AUTO -> "Katze anleuchten": jede catObserved (irgendein Sensor) schaltet fuer IR_HOLD_MS
-//           ein. Hat die Meldung Welt-Koordinaten und EPF1 eine Welt-Pose, dreht der Turm
-//           in Richtung der Katze (laufend nachgefuehrt, begrenzt auf +/-MODE_PAN_LIMIT_DEG).
-//           Nach Ablauf aus und zurueck auf 0.
-#if defined(EPF1_MODE_IR)
+// =====================================================================
+//  EPF1_IR1_IRSpot_6_3_0 -- EPF1 (Busgeraet #23) mit Kopf IR1 = IR-Strahler
+// ---------------------------------------------------------------------
+//  Programmname nach EPF/README.md: Turm EPF1, Kopf IR1, Funktion IRSpot, xCom 6_3_0.
+//  Kern (Bus, Servos, Pan-0, Pose, OTA, CYD) in der Bibliothek EPFCore.
+//
+//  Der Strahler haengt an der Schaltleitung IR_PIN (Slave-Port SDA, GPIO7): HIGH = ein.
+//  Schalter wie beim Dome-C1 (stgIrLight + stgIrAuto, VPS/Display zeigen AUS/EIN/AUTO):
+//    AUS  -> aus
+//    EIN  -> dauernd ein, der Turm bleibt, wo er steht (cmdRichtung/CYD drehen ihn)
+//    AUTO -> "Katze anleuchten": jede catObserved (irgendein Sensor) schaltet fuer IR_HOLD_MS
+//            ein. Hat die Meldung Welt-Koordinaten und der Turm eine Welt-Pose, dreht er
+//            in Richtung der Katze (laufend nachgefuehrt, begrenzt auf +/-MODE_PAN_LIMIT_DEG).
+//            Nach Ablauf aus und zurueck auf 0.
+//  Seriell: i = IR-Status (plus Kern-Befehle, ? = Hilfe)
+//
+//  Board: esp32:esp32:XIAO_ESP32S3
+// =====================================================================
+#define EPF_TURM     1
+#define EPF_PROGRAM  "EPF1_IR1_IRSpot_6_3_0"
+#define MODE_NAME    "IR"
+#define MODE_ACTIONS ((1u<<actClearPose))
+#define MODE_STG     ((1u<<stgIrLight)|(1u<<stgIrAuto))
+// Standort in der Hecke (2026-11-14): Pan nur +/-85 Grad um die 0. Gilt fuer ALLE Pan-
+// Bewegungen (clampPan im Kern), solange der Strahler dort steht.
+#define MODE_PAN_LIMIT_DEG 85.0f
+#include <EPFCore.h>
+
+#define IR_PIN             SLAVE_PIN_A  // GPIO7, Turmkabel GE
+#define IR_HOLD_MS         60000UL
+#define IR_AIM_MIN_MS      300          // hoechstens so oft neu ausrichten
+#define IR_AIM_MOVE_MS     400          // Fahrzeit je Nachfuehrung
+#define IR_AIM_DEADBAND_DEG 2.0f        // kleinere Aenderungen nicht anfahren
+
+void setup() { epfSetup(); }
+void loop()  { epfLoop(); }
 
 unsigned long irLastCatMs = 0, irLastAimMs = 0, irLastAimSay = 0;
 bool     irHadCat = false, irAimPending = false;
@@ -28,12 +54,12 @@ static float irWorldToPanDeg(int32_t wx, int32_t wy) {
   return atan2f((float)yl, (float)xl) * 180.0f / (float)M_PI;
 }
 
-void requestScan(int) { say("Betriebsart IR: kein Scan"); }
+void requestScan(int) { say("Kopf IR1: kein Scan"); }
 
 void modeSetup() {
   pinMode(IR_PIN, OUTPUT);
   digitalWrite(IR_PIN, LOW);
-  say("Betriebsart " MODE_NAME " bereit: Strahler an GPIO" + String(IR_PIN) + ", Schalter " +
+  say("Kopf " MODE_NAME " bereit: Strahler an GPIO" + String(IR_PIN) + ", Schalter " +
       irModeName() + ", Pan +/-" + String((int)MODE_PAN_LIMIT_DEG) + " Grad");
 }
 
@@ -91,4 +117,3 @@ bool modeSerial(char c, float) {
   return false;
 }
 
-#endif  // EPF1_MODE_IR

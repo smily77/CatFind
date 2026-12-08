@@ -1,26 +1,38 @@
 // =====================================================================
-//  EPF1_6_3_0 -- Drehturm (Pan/Tilt Feetech, XIAO ESP32-S3) als CatFinder-Geraet #23
+//  EPFCore.h -- gemeinsamer Kern der Turm-Programme EPF0 / EPF1
 // ---------------------------------------------------------------------
-//  Kern (diese Datei, fuer alle Betriebsarten gleich):
+//  Programmname: <Turm>_<Koepfe von unten>_<Funktion>_6_3_0, siehe EPF/README.md.
+//  Das Programm setzt VOR dem Einbinden:
+//    EPF_TURM      0 oder 1 (Hardware in EPFHw.h)
+//    EPF_PROGRAM   Programmname (Text), z.B. "EPF1_IR1_IRSpot_6_3_0"
+//    MODE_NAME     Kurzname der Funktion fuer Meldungen, z.B. "IR"
+//    MODE_STG      eigene Einstellungs-Bits (stg...), MODE_ACTIONS eigene Aktionen (act...)
+//    MODE_PAN_LIMIT_DEG  optional: Pan zusaetzlich auf +/- so viel um die 0 begrenzen
+//  und stellt die Kopf-Funktionen bereit (siehe "Schnittstelle zum Kopf" unten).
+//  setup()/loop() des Programms rufen epfSetup()/epfLoop().
+//
+//  Kern, fuer alle Koepfe gleich:
 //  - WLAN per DHCP, HB, OTA, Einstellungen/Aktionen wie die anderen Geraete
 //  - Beim Start faehrt der Turm auf 0 (Pan-0 aus NVS, Default 2048; Tilt 0)
 //  - Welt-Pose (NVS, poseReport, manuelle Pose 24-27 generisch in xComProc)
-//  Betriebsart (was auf dem Turm sitzt) in EPF1Config.h, Code in mode<Name>.ino:
-//    EPF1_MODE_LIDAR / _X40 -> modeScan.ino (Rundumscan -> VPS /localize)
-//    EPF1_MODE_IR           -> modeIR.ino (IR-Strahler AUS/EIN/AUTO, AUTO = zur Katze drehen)
-//  Ein Aufsatz wie der LaserMarker (#15) ist ein eigenes Geraet und wird nur gespeist.
+//  - Stell-Protokoll fuer das CYD (EPFStell.h)
 //
-//  Kommandos (commandMsg an #23), Kern:
+//  Kommandos (commandMsg an den Turm), Kern:
 //    cmdClearPose (19)    Pose vergessen
 //    cmdRichtung  (1)     info = Pan-Winkel in Grad*10 relativ zur 0 (z.B. 900 = +90 Grad)
 //    cmdAdjustAngle (3)   info = neue Pan-0 in Servo-Ticks (0..4095), gespeichert, faehrt hin
-//  plus die der Betriebsart (Lidar: cmdCalibrate 18 = Rundumscan + Lokalisierung).
-//  Seriell (115200): ? Hilfe | p Servos | a <grad> | 0 | z <ticks> | f/F + Betriebsart
-//
-//  Board: esp32:esp32:XIAO_ESP32S3
+//  plus die des Kopfs (Scan: cmdCalibrate 18 = Rundumscan + Lokalisierung).
+//  Seriell (115200): ? Hilfe | p Servos | b IDs | a <grad> | t <grad> | 0 | z <ticks> | f/F + Kopf
 // =====================================================================
+#pragma once
+
+#if !defined(EPF_PROGRAM) || !defined(MODE_NAME) || !defined(MODE_STG) || !defined(MODE_ACTIONS)
+  #error "Vor #include <EPFCore.h>: EPF_PROGRAM, MODE_NAME, MODE_STG, MODE_ACTIONS setzen"
+#endif
+
+#include <Arduino.h>
 #include <xComDef6_3.h>
-#include "hwDef.h"
+#include "EPFHw.h"
 #include <Wire.h>
 #include <WiFiUdp.h>
 #include <Preferences.h>
@@ -29,10 +41,21 @@
 #include <FeetechST3020.h>
 #include <FeetechSC15.h>
 
+// --- Einstellungen fuer xComProc -------------------------------------------------------
+#define hostName      EPF_NAME
+#define periodeForHB  10000            // ms zwischen zwei Heartbeats
+#define HB_BLINK_MS   150
+#define STG_SUPPORTED ((1u<<stgHbLed)|MODE_STG)
+#define STG_DEFAULT   ((1u<<stgHbLed)|MODE_STG)
+#define STG_PERSIST   ((1u<<stgHbLed)|MODE_STG)
+#define STG_ACTIONS   MODE_ACTIONS
 #define DEBUG true
-byte ID = EPF1;
 
+byte ID = EPF_ID;
+
+#if pixelPin >= 0
 Adafruit_NeoPixel pixel(1, pixelPin, NEO_RGB + NEO_KHZ800);
+#endif
 FeetechBus    servoBus(Serial1);
 FeetechST3020 pan(servoBus, panServoID);
 #if defined(TILT_SERVO_SC)
@@ -44,7 +67,16 @@ FeetechST3020 tilt(servoBus, tiltServoID);
 #define USE_VPS_LOCALIZE
 #include <xComProc6_3.h>
 
-uint16_t panOrigin = panServoOrigin;    // Pan-0 in Ticks (NVS "epf1"/"panOrg")
+// --- Schnittstelle zum Kopf (im Programm umgesetzt) ------------------------------------
+void        modeSetup();
+void        modeLoop();
+bool        modeCommand(const cmdPayload& c);   // true = erledigt
+void        modeObservation(const xMsg& m);     // jede Multicast-Meldung
+const char* modeHelp();
+bool        modeSerial(char c, float arg);      // true = erledigt
+void        requestScan(int step);              // Stell-Protokoll SCAN; ohne Scan nur Meldung
+
+uint16_t panOrigin = panServoOrigin;    // Pan-0 in Ticks (NVS EPF_NVS/"panOrg")
 bool     hadNVSpose = false;
 unsigned long bootMs = 0, lastHBms = 0, hbBlinkUntil = 0;
 uint16_t panGoal = panServoOrigin;      // zuletzt befohlene Pan-Stellung (Ticks)
@@ -55,16 +87,20 @@ WiFiUDP  stellUdp;
 void writelnComment(String comment) { if (DEBUG) Serial << comment << endl; }
 void writeComment(String comment)   { if (DEBUG) Serial << comment; }
 
-void say(const String& s) { Serial.println(s); sendUdpTextln("EPF1: " + s); }
+void say(const String& s) { Serial.println(s); sendUdpTextln(String(EPF_NAME) + ": " + s); }
 
 void setPix(uint32_t rgb) {
+#if pixelPin >= 0
   pixel.setPixelColor(0, pixel.Color((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF));
   pixel.show();
+#else
+  (void)rgb;
+#endif
 }
 uint32_t idleColor() { return myPose.validWorldPose ? 0x001000 : 0x100000; }
 
 uint16_t clampPan(int32_t ticks) {
-#ifdef MODE_PAN_LIMIT_DEG                 // Betriebsart begrenzt zusaetzlich um die 0 (z.B. IR in der Hecke)
+#ifdef MODE_PAN_LIMIT_DEG                 // der Kopf begrenzt zusaetzlich um die 0 (z.B. IR in der Hecke)
   const int32_t lim = (int32_t)(MODE_PAN_LIMIT_DEG * PAN_TICKS_PER_DEG);
   ticks = constrain(ticks, (int32_t)panOrigin - lim, (int32_t)panOrigin + lim);
 #endif
@@ -89,51 +125,31 @@ void panTo(uint16_t ticks, uint16_t timeMs, uint16_t speed) {
   pan.moveTime(panGoal, timeMs, speed);
 }
 
-// ----------------------------------------------------------------- Stell-Protokoll (CYD)
-static void stellReply(IPAddress ip, uint16_t port) {
-  StellState s = {};
-  s.magic = STELL_MAGIC;
-  uint16_t pos = 0; uint8_t t = 0;
-  s.servoOk = pan.readPresentPosition(pos) ? 1 : 0;
-  pan.readCurrentTemperature(t);
-  s.panGoal = panGoal; s.panPos = pos; s.panOrigin = panOrigin; s.tempC = t;
-  s.busy = busy ? 1 : 0;
-  s.poseValid = myPose.validWorldPose ? 1 : 0;
-  s.poseX = myPose.worldX; s.poseY = myPose.worldY;
-  s.poseHead = (uint16_t)lroundf(myPose.heading) % 4096; s.poseMir = myPose.mirror;
-  stellUdp.beginPacket(ip, port);
-  stellUdp.write((const uint8_t*)&s, sizeof(s));
-  stellUdp.endPacket();
+void goHome(uint16_t timeMs = 1500) {
+  panTo(panOrigin, timeMs, 400);
+  tilt.moveTime(tiltDegToTicks(0), timeMs, 400);
 }
-void zeroHere();
-void requestScan(int step);
-static void stellPoll() {
-  int len = stellUdp.parsePacket();
-  if (len <= 0) return;
-  StellCmd c;
-  if (len != sizeof(c)) { stellUdp.flush(); return; }
-  stellUdp.read((uint8_t*)&c, sizeof(c));
-  if (c.magic != STELL_MAGIC) return;
-  if (!busy) {                                   // waehrend eines Scans nur Zustand melden
-    switch (c.type) {
-      case ST_PAN:       panTo(c.value, 0, 0); break;            // so schnell wie moeglich
-      case ST_ZERO_HERE: zeroHere(); break;
-      case ST_GO_ZERO:   panTo(panOrigin, 1500, 400); break;
-      case ST_SCAN:      requestScan(c.value); break;      // value = Schritt in Grad
-      default: break;
-    }
-  }
-  stellReply(stellUdp.remoteIP(), stellUdp.remotePort());
+
+// ----------------------------------------------------------------- Pan-0 (NVS)
+static void loadOrigin() {
+  Preferences p; p.begin(EPF_NVS, true);
+  panOrigin = p.getUShort("panOrg", panServoOrigin);
+  p.end();
+  if (panOrigin > 4095) panOrigin = panServoOrigin;
+}
+static void saveOrigin() {
+  Preferences p; p.begin(EPF_NVS, false);
+  p.putUShort("panOrg", panOrigin);
+  p.end();
 }
 
 // --- Servo-Mitte auf die Ist-Stellung legen (STS-Offset im Servo-EEPROM) -------------
 // Das Pan-Fenster (PAN_PHYS_MIN/MAX, 2048 +/-170 Grad) liegt in Servo-Ticks. Lag die 0
-// weit neben 2048 (z.B. 3403), reichte das Fenster einseitig nur bis +50,9 Grad. Der
-// ST3020 hat einen Positions-Offset (Register 0x1F, Bit 11 = Vorzeichen, Ist = Roh - Offset):
+// weit neben 2048 (z.B. 3403), reichte das Fenster einseitig nur bis +50,9 Grad. Die
+// STS-Servos haben einen Positions-Offset (Register 0x1F, Bit 11 = Vorzeichen, Ist = Roh - Offset):
 // damit meldet er die aktuelle Stellung als 2048, die 0 sitzt mittig im Fenster.
 #define STS_ADDR_OFS  0x1F
 #define STS_ADDR_LOCK 0x37
-static void storeOrigin() { Preferences p; p.begin("epf1", false); p.putUShort("panOrg", panOrigin); p.end(); }
 static bool stsReadOfs(int16_t& o) {
   uint8_t b[2] = {0, 0};
   if (!servoBus.readData(panServoID, STS_ADDR_OFS, 2, b)) return false;
@@ -155,7 +171,7 @@ bool centerServoHere() {
   if (!pan.readPresentPosition(p) || !stsReadOfs(o)) { say("Zentrieren: Pan antwortet nicht"); return false; }
   const int d = (int)p - 2048;
   if (abs(d) <= 4) {                             // sitzt schon
-    if (panOrigin != 2048) { panOrigin = 2048; storeOrigin(); }
+    if (panOrigin != 2048) { panOrigin = 2048; saveOrigin(); }
     return true;
   }
   pan.setTorque(false);                          // sonst springt er auf das alte Soll im neuen Bezug
@@ -173,7 +189,7 @@ bool centerServoHere() {
   pan.setTorque(true);
   if (!done) { say("Zentrieren fehlgeschlagen - Offset zurueck auf " + String(o)); return false; }
   int16_t nO = 0; stsReadOfs(nO);
-  panOrigin = 2048; storeOrigin();
+  panOrigin = 2048; saveOrigin();
   say("Servo zentriert: Ist " + String(p) + " -> " + String(q) + " Ticks (Offset " + String(o) + " -> " +
       String(nO) + "), Pan-0 = 2048, Fenster +/-" + String((int)PAN_LIMIT_DEG) + " Grad");
   return true;
@@ -186,13 +202,48 @@ void zeroHere() {
   if (!pan.readPresentPosition(pos)) { say("NULL HIER: Pan antwortet nicht"); return; }
   if (!centerServoHere()) {                      // Notweg: nur die Pan-0 verschieben
     panOrigin = pos; panGoal = pos;
-    Preferences p; p.begin("epf1", false); p.putUShort("panOrg", panOrigin); p.end();
+    saveOrigin();
   }
   if (myPose.validWorldPose) {
     clearPose(); myPose.validWorldPose = false; hadNVSpose = false; sendPoseReport();
   }
   setPix(idleColor());
   say("Neue Pan-0: " + String(panOrigin) + " Ticks (gespeichert, Pose verworfen)");
+}
+
+// ----------------------------------------------------------------- Stell-Protokoll (CYD)
+static void stellReply(IPAddress ip, uint16_t port) {
+  StellState s = {};
+  s.magic = STELL_MAGIC;
+  uint16_t pos = 0; uint8_t t = 0;
+  s.servoOk = pan.readPresentPosition(pos) ? 1 : 0;
+  pan.readCurrentTemperature(t);
+  s.panGoal = panGoal; s.panPos = pos; s.panOrigin = panOrigin; s.tempC = t;
+  s.busy = busy ? 1 : 0;
+  s.poseValid = myPose.validWorldPose ? 1 : 0;
+  s.poseX = myPose.worldX; s.poseY = myPose.worldY;
+  s.poseHead = (uint16_t)lroundf(myPose.heading) % 4096; s.poseMir = myPose.mirror;
+  stellUdp.beginPacket(ip, port);
+  stellUdp.write((const uint8_t*)&s, sizeof(s));
+  stellUdp.endPacket();
+}
+static void stellPoll() {
+  int len = stellUdp.parsePacket();
+  if (len <= 0) return;
+  StellCmd c;
+  if (len != sizeof(c)) { stellUdp.flush(); return; }
+  stellUdp.read((uint8_t*)&c, sizeof(c));
+  if (c.magic != STELL_MAGIC) return;
+  if (!busy) {                                   // waehrend eines Scans nur Zustand melden
+    switch (c.type) {
+      case ST_PAN:       panTo(c.value, 0, 0); break;            // so schnell wie moeglich
+      case ST_ZERO_HERE: zeroHere(); break;
+      case ST_GO_ZERO:   panTo(panOrigin, 1500, 400); break;
+      case ST_SCAN:      requestScan(c.value); break;      // value = Schritt in Grad
+      default: break;
+    }
+  }
+  stellReply(stellUdp.remoteIP(), stellUdp.remotePort());
 }
 
 // Waehrend langer Ablaeufe (Scan, HTTP) OTA + HB + CYD weiterbedienen
@@ -207,23 +258,6 @@ void waitMs(unsigned long ms) {
 }
 
 // ----------------------------------------------------------------- Servos
-void goHome(uint16_t timeMs = 1500) {
-  panTo(panOrigin, timeMs, 400);
-  tilt.moveTime(tiltDegToTicks(0), timeMs, 400);
-}
-
-static void loadOrigin() {
-  Preferences p; p.begin("epf1", true);
-  panOrigin = p.getUShort("panOrg", panServoOrigin);
-  p.end();
-  if (panOrigin > 4095) panOrigin = panServoOrigin;
-}
-static void saveOrigin() {
-  Preferences p; p.begin("epf1", false);
-  p.putUShort("panOrg", panOrigin);
-  p.end();
-}
-
 static void initServos() {
   servoBus.beginPins(servoBusSpeed, SERVO_RX_PIN, SERVO_TX_PIN);
   delay(100);
@@ -269,7 +303,7 @@ static void handleDeviceCmd(const xMsg& m) {
   if (m.header.msgCode != commandMsg) return;
   cmdPayload c;
   if (!getPayload(m, c)) return;
-  if (modeCommand(c)) return;                    // zuerst die Betriebsart
+  if (modeCommand(c)) return;                    // zuerst der Kopf
   switch (c.cmd) {
     case cmdClearPose:
       clearPose(); myPose.validWorldPose = false; myPose.worldX = 0; myPose.worldY = 0;
@@ -319,18 +353,23 @@ static void handleSerial() {
                 Serial << "Pan-0 = " << panOrigin << endl; } break;
     case 'f': pan.setTorque(false); tilt.setTorque(false); Serial << "Drehmoment AUS" << endl; break;
     case 'F': pan.setTorque(true);  tilt.setTorque(true);  Serial << "Drehmoment EIN" << endl; break;
-    default:  Serial << "Betriebsart " << MODE_NAME << " | p Servos | b Servo-IDs suchen | a <grad> | t <grad> | 0 | z <ticks> | f/F | "
+    default:  Serial << EPF_PROGRAM << " | p Servos | b Servo-IDs suchen | a <grad> | t <grad> | 0 | z <ticks> | f/F | "
                      << modeHelp() << endl;
   }
 }
 
 // ----------------------------------------------------------------- setup/loop
-void setup() {
-  pixel.begin(); setPix(0x101000);
+void epfSetup() {
+#if pixelPin >= 0
+  pixel.begin();
+#endif
+  setPix(0x101000);
   Serial.begin(115200);
+#if EPF_TURM == 1                      // XIAO S3: Serial = USB-CDC
   Serial.setTxTimeoutMs(0);             // USB steckt, Port zu: nicht blockieren (bremste den Scan)
+#endif
   delay(1000);
-  Serial << "=== EPF1 6_3_0, Betriebsart " << MODE_NAME << " ===" << endl;
+  Serial << "=== " << EPF_PROGRAM << " (Busgeraet #" << ID << ", " << MODE_NAME << ") ===" << endl;
 
   loadOrigin();
   initServos();
@@ -349,6 +388,7 @@ void setup() {
   hadNVSpose = loadPose(myPose);
   myPose.validWorldPose = hadNVSpose;
   modeSetup();
+  say(String("Programm ") + EPF_PROGRAM);
   reportServos();
   sendHB();
   sendSettingsReport();
@@ -357,7 +397,7 @@ void setup() {
   bootMs = millis();
 }
 
-void loop() {
+void epfLoop() {
   service();
   if (ucDataReceived) { xMsg um = lastUcMsg; ucDataReceived = false; if (!handleCommonMsg(um)) handleDeviceCmd(um); }
   if (mcDataReceived) { xMsg cm = lastMcMsg; mcDataReceived = false; if (!handleCommonMsg(cm)) { modeObservation(cm); handleDeviceCmd(cm); } }

@@ -4,7 +4,6 @@
 // jede Antwort zaehlt (Rohtext wird gemeldet). Scan: Laser einmal an ('O'), je Schritt
 // eine Messung ('D'), danach Laser aus ('C').
 // ACHTUNG Versorgung: das Modul will 2,0..3,3 V (2,8 V bevorzugt), NICHT 5 V.
-#if defined(EPF1_MODE_X40)
 #include <X40LaserDistanceMeter.h>
 
 HardwareSerial x40Serial(2);
@@ -55,7 +54,7 @@ bool rangerLaser(bool on) {
 // Antwort nach 40 ms Pause, also schon nach dem Echo -> jede zweite Messung scheiterte
 // und die naechste bekam den Rest der vorherigen (= Wert vom vorherigen Winkel).
 // Hier: lesen bis eine Meterzahl samt Zeilenende da ist (oder "Er"), sonst Timeout.
-// (struct X40Result steht in hwDef.h - Arduino-Prototypen)
+// (struct X40Result steht im Hauptprogramm oben - Arduino-Prototypen)
 static X40Result x40Measure() {
   X40Result r = {false, 0, -1, ""};
   while (x40Serial.available()) x40Serial.read();
@@ -107,4 +106,3 @@ void rangerTest() {
   }
 }
 
-#endif  // EPF1_MODE_X40

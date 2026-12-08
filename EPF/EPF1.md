@@ -1,13 +1,16 @@
 # EPF1 – Drehturm-Plattform fürs CatFinder-Netz
 
-**Stand 2026-11-14 abends: Bus-Firmware `EPF1_6_3_0` (Gerät #23, DHCP) in der Hecke, Betriebsart IR (Strahler), Schalter AUTO.**
+**Stand 2026-12-08: in der Hecke mit Kopf IR1 (Programm `EPF1_IR1_IRSpot_6_3_0`), Schalter AUTO.**
+
+Seit 2026-12-08 liegt alles unter `EPF/`: Nomenklatur in [README.md](README.md), Köpfe in
+[Koepfe.md](Koepfe.md), gemeinsamer Code in der Bibliothek `EPFCore`.
 
 EPF1 ist ein neues Gerät im CatFinder-Netz: ein **Drehturm** (Pan + Tilt), auf dem
 verschiedene Elemente montiert werden können, z. B. Lidar, Lichter oder Laser. Die
-Firmware hat dafür **Betriebsarten** (`EPF1_MODE_...` in `EPF1Config.h`, Code je in
-`EPF1_6_3_0/mode<Name>.ino`). Betriebsarten: **Lidar** (TOFSense-F), **X40** (Laser-Entfernungsmesser), **IR** (Strahler).
+Firmware gibt es **je Kopf ein Programm** (früher Betriebsarten `EPF1_MODE_...`):
+`EPF1_TF1_Scan_6_3_0` (TOFSense-F), `EPF1_RF2_Scan_6_3_0` (X40), `EPF1_IR1_IRSpot_6_3_0` (IR-Strahler).
 
-### Betriebsart IR (`EPF1_MODE_IR`, `modeIR.ino`)
+### IR-Strahler (`EPF1_IR1_IRSpot_6_3_0`)
 
 - Schaltleitung = **SDA des Slave-Ports (GPIO7, Turmkabel GE)**: HIGH = Strahler ein, LOW = aus.
 - Schalter wie Dome-C1 (`stgIrLight` + `stgIrAuto`, persistiert, VPS/Display: AUS / EIN / AUTO):
@@ -15,7 +18,7 @@ Firmware hat dafür **Betriebsarten** (`EPF1_MODE_...` in `EPF1Config.h`, Code j
   Sensors schaltet 60 s ein; mit Welt-Koordinaten und gültiger EPF1-Pose dreht der Turm
   in Richtung der Katze (Nachführung alle ≥ 0,3 s, Totband 2°). Danach aus und zurück auf 0.
 - **Servo-Mitte = Pan-0:** beim Start (Pan-0 ≠ 2048) und bei „NULL HIER“ setzt die Firmware den
-  Positions-Offset des ST3020 (EEPROM 0x1F, Ist = Roh − Offset, modulo 4096) so, dass die 0 bei 2048
+  Positions-Offset des Pan-Servos (EEPROM 0x1F, Ist = Roh − Offset, modulo 4096) so, dass die 0 bei 2048
   liegt -> Fenster ±170° symmetrisch um die 0. 2026-11-14: Offset ab Werk 1959, jetzt −782.
 - Standort Hecke: **Pan nur ±85°** um die 0 (`MODE_PAN_LIMIT_DEG`, gilt für alle Pan-Befehle).
 - Seriell `i` = IR-Status. Meldungen „IR-Strahler …“ / „IR zielt auf Katze …“ im Debug-Fenster
@@ -23,8 +26,8 @@ Firmware hat dafür **Betriebsarten** (`EPF1_MODE_...` in `EPF1Config.h`, Code j
 
 - **Mechanik und Elektronik** = „Turn Base Compact“ von MapDiscovery
   (`../MapDiscovery/PanTiltHead_WM`, `TurnBaseConfig.h`): **Seeed XIAO ESP32-S3**.
-  Beim EPF1 ist der Tilt ein ST-Servo (`#define TILT_SERVO_ST`), die Umschaltung
-  `TILT_SERVO_ST` / `TILT_SERVO_SC` bleibt für den MapDiscovery-Kopf (**EPF1b**).
+  Beim EPF1 ist der Tilt ein ST-Servo, beim EPF0 (MapDiscovery-Turm) ein SC15; `EPFHw.h`
+  wählt das je Turm (`EPF_TURM`).
 - Schema: `Schema_EPF1.pdf` (gedreht gescannt).
 
 ## Pinbelegung (XIAO ESP32-S3, aus dem Schema)
@@ -52,8 +55,8 @@ Firmware hat dafür **Betriebsarten** (`EPF1_MODE_...` in `EPF1Config.h`, Code j
 
 | Achse | Typ | ID | Origin | Umrechnung | Grenze (vorläufig, aus MapDiscovery) |
 |---|---|---|---|---|---|
-| Pan | Feetech ST3020 | 2 | 2048 | 4096 Ticks/360° | ±170° |
-| Tilt | ST (EPF1) / SC15 (EPF1b) | 4 | 2048 / 680 | 4096/360° bzw. 1024/180° | ±30° |
+| Pan | Feetech ST3215 (EPF0: ST3020) | 2 | 2048 | 4096 Ticks/360° | ±170° |
+| Tilt | ST (EPF1) / SC15 (EPF0) | 4 | 2048 / 680 | 4096/360° bzw. 1024/180° | ±30° |
 
 - Servo-Bus mit 1 Mbit/s, Library `FeetechBusServos` (smily77/SerialServo).
 - ST und SC sind verschiedene Klassen (`FeetechST3020` / `FeetechSC15`), weil ihre
@@ -68,17 +71,21 @@ Firmware hat dafür **Betriebsarten** (`EPF1_MODE_...` in `EPF1Config.h`, Code j
 
 | Datei | Zweck |
 |---|---|
-| `EPF1Config.h` | Pins, Servo-IDs, Origins, Tilt-Typ, Betriebsart. Gemeinsam für Test und Firmware |
-| `EPF1_HwTest/` | Inbetriebnahme ohne WLAN: Servos, Servo-IDs, Pixel, I2C über den USB-Monitor |
-| `EPF1_6_3_0/` | Bus-Firmware (Gerät #23): Kern + `modeScan.ino` (Rundumscan → VPS `/localize`) mit Entfernungsmesser `rangerTOF.ino` (TOFSense-F, `EPF1_MODE_LIDAR`) oder `rangerX40.ino` (X40-Laser 40 m, `EPF1_MODE_X40`, Library smily77/Laser_RangeFinder_X40, Versorgung 2–3,3 V!) |
-| `EPF1_Stell/` | CYD28 mit Drehknopf (COM3): Turm drehen, „NULL HIER“ (2× tippen) setzt die Pan-0, „AUF 0“, „SCAN“. UDP 4330, findet EPF1 per Broadcast |
+| `EPFCore/src/EPFHw.h` | Pins, Servo-IDs, Origins, Tilt-Typ je Turm (`EPF_TURM` 0/1). Gemeinsam für Test und Programme |
+| `EPFCore/src/EPFCore.h` | Kern: Bus, Servos, Pan-0, Pose, OTA, Kommandos, Stell-Protokoll |
+| `EPFCore/src/EPFScan.h` | Rundumscan → VPS `/localize`, für Entfernungsmesser-Köpfe |
+| `EPF1_TF1_Scan_6_3_0/` | TOFSense-F (`rangerTOF.ino`) |
+| `EPF1_RF2_Scan_6_3_0/` | X40-Laser 40 m (`rangerX40.ino`, Library smily77/Laser_RangeFinder_X40, Versorgung 2–3,3 V!) |
+| `EPF1_IR1_IRSpot_6_3_0/` | IR-Strahler |
+| `Hilfsprogramme/EPF1_HwTest/` | Inbetriebnahme ohne WLAN: Servos, Servo-IDs, Pixel, I2C über den USB-Monitor |
+| `Hilfsprogramme/EPF1_Stell/` | CYD28 mit Drehknopf (COM3): Turm drehen, „NULL HIER“ (2× tippen) setzt die Pan-0, „AUF 0“, „SCAN“. UDP 4330, findet EPF1 per Broadcast |
 | `Schema_EPF1.pdf` | Schaltplan (gespiegelter Scan) |
 
 ## Erste Inbetriebnahme
 
 ```bash
-arduino-cli compile --fqbn esp32:esp32:XIAO_ESP32S3 EPF1/EPF1_HwTest
-arduino-cli upload  --fqbn esp32:esp32:XIAO_ESP32S3 --port COMx EPF1/EPF1_HwTest
+arduino-cli compile --fqbn esp32:esp32:XIAO_ESP32S3 EPF/Hilfsprogramme/EPF1_HwTest
+arduino-cli upload  --fqbn esp32:esp32:XIAO_ESP32S3 --port COMx EPF/Hilfsprogramme/EPF1_HwTest
 ```
 
 Monitor auf 115200 Baud. Beim Start fährt der Test **nichts** an. Er pingt nur
@@ -91,9 +98,9 @@ Reihenfolge:
 4. `L/l`, `S/s`, `X/x`, `w r g b o`: einzelne Ausgänge prüfen.
 5. `i`: I2C-Scan, zeigt angeschlossene Turm-Erweiterungen.
 
-## Bus-Firmware EPF1_6_3_0
+## Bus-Programme mit Entfernungsmesser (TF1, RF2)
 
-- **Gerät #23 `EPF1`**, Typ `Turret`, DHCP, `deviceCount` 24. Der LaserMarker (#15)
+- **Gerät #23 `EPF1`**, Typ `Turret`, DHCP. Der LaserMarker (#15)
   bleibt ein eigenes Gerät und wird vom Turm nur gespeist.
 - Beim Start fährt der Turm **auf 0** (Pan-0 aus NVS, Default 2048 Ticks; Tilt 0).
 - **TOFSense-F** am Slave-Port, beim Start automatisch gesucht: UART 921600 (beide
@@ -115,8 +122,8 @@ Reihenfolge:
   den bekannten Standort prüfen.
 
 ```bash
-arduino-cli compile --fqbn esp32:esp32:XIAO_ESP32S3 EPF1/EPF1_6_3_0
-arduino-cli upload  --fqbn esp32:esp32:XIAO_ESP32S3 --port COMx EPF1/EPF1_6_3_0
+arduino-cli compile --fqbn esp32:esp32:XIAO_ESP32S3 EPF/EPF1_TF1_Scan_6_3_0
+arduino-cli upload  --fqbn esp32:esp32:XIAO_ESP32S3 --port COMx EPF/EPF1_TF1_Scan_6_3_0   # oder OTA: --port <IP> --protocol network --upload-field password=
 ```
 
 Geräte mit alter Firmware (`deviceCount` 23) verwerfen Nachrichten von #23. Das schadet
@@ -126,6 +133,6 @@ nicht, solange sie von EPF1 nichts brauchen. Neu geflasht sind Manager und VPS.
 
 1. Tilt-Servo: am Bus antwortet nur ID 2 (Pan), kein Servo mit ID 4.
 2. Pan-0 am realen Turm anpassen (`cmdAdjustAngle` / seriell `z`).
-3. Endlagen Pan/Tilt messen und in `EPF1Config.h` eintragen.
+3. Endlagen Pan/Tilt messen und in `EPFCore/src/EPFHw.h` eintragen.
 4. Reicht der TOFSense-F-Scan (ein Strahl, 1°) für eine sichere Pose?
 5. Aufgabe im Netz nach der Pose (Laser/Licht nachführen, Lidar-Detektion).

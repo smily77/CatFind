@@ -130,8 +130,8 @@ stationDefinitions device[deviceCount] = {
   {VisionLocator,186,0x07,groupNone, "KIVision", -50, 50, 15000},        //KIVisionCatLocator: Pi 4 + Coral (feste IP .186), Python-xCom (KIVisionCatLocator/xcom.py); Bereich nominell bis zur Homographie
   {HLK,0,0,groupNone,  "Dome-C1",      -60, 60, 7000},                  //DomeC1: HLK-Radar (Radar6_3_0, DomeC1Device, DHCP) + BMP180 + IR-Scheinwerfer
   {LightControl,188,0x08,groupNone, "Besucherlicht", 0,0,0},           //Besucherlicht: M5 AtomS3 (feste IP .188), SpinOff/BurglerProtect/Firmware
-  {Turret,0,0,groupNone, "EPF1", 0,0,0},                              //EPF1: Drehturm XIAO ESP32-S3 (DHCP), EPF1/EPF1_6_3_0; Reichweite 0 = noch kein Erfassungssektor
-  {Turret,0,0,groupNone, "EPF0", 0,0,0}                               //EPF0: Drehturm MapDiscovery, ESP32 Dev (DHCP); Bus-Firmware folgt (EPF1_6_3_0-Variante)
+  {Turret,0,0,groupNone, "EPF1", 0,0,0},                              //EPF1: Drehturm XIAO ESP32-S3 (DHCP), Programme EPF/EPF1_*; Reichweite 0 = noch kein Erfassungssektor
+  {Turret,0,0,groupNone, "EPF0", 0,0,0}                               //EPF0: Drehturm MapDiscovery, ESP32 Dev (DHCP); Bus-Programme EPF/EPF0_* bzw. EPFx_* (EPFCore, EPF_TURM 0)
 };
 
 // call -> device[ident].type
