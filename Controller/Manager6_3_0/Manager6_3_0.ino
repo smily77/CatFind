@@ -218,6 +218,10 @@ void loop() {
       settingsPayload sp;
       if (getPayload(mcMsg, sp)) gwAddSettings(mcMsg.header.sender, sp); // Gateway: an VPS weiterreichen
     }
+    else if (mcMsg.header.msgCode == roleReport) {
+      rolePayload rp;                                                    // Gateway: Rolle zur Laufzeit
+      if (getPayload(mcMsg, rp)) gwAddRole(mcMsg.header.sender, rp);     // (EPF-Tuerme) an den VPS
+    }
     else if (mcMsg.header.msgCode == envReport) {
       envPayload ep;                                                     // Gateway: Temperatur/Luftdruck
       if (getPayload(mcMsg, ep)) gwAddEnv(mcMsg.header.sender, ep);      // (Dome-C1) an den VPS

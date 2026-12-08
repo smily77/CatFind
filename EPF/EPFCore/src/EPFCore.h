@@ -7,6 +7,10 @@
 //    EPF_PROGRAM   Programmname (Text), z.B. "EPF1_IR1_IRSpot_6_3_0"
 //    MODE_NAME     Kurzname der Funktion fuer Meldungen, z.B. "IR"
 //    MODE_STG      eigene Einstellungs-Bits (stg...), MODE_ACTIONS eigene Aktionen (act...)
+//    EPF_HEADS     montierte Koepfe von unten, '+' getrennt (Kuerzel aus EPF/Koepfe.md), z.B. "TH1+SP1"
+//    MODE_ROLES    role*-Bits (xComDef6_3.h), die gelten, wenn alle Koepfe da sind
+//    MODE_ACT_RANGE_MM / MODE_ACT_MIN_MM / MODE_COV_LEFT_DEG / MODE_COV_RIGHT_DEG /
+//    MODE_COV_RANGE_MM   optional, fuer roleReport (Default 0)
 //    MODE_PAN_LIMIT_DEG  optional: Pan zusaetzlich auf +/- so viel um die 0 begrenzen
 //    EPF_HEAD_TH1  wenn der Tilt-Kopf TH1 montiert ist (sonst gibt es keinen Tilt)
 //  und stellt die Kopf-Funktionen bereit (siehe "Schnittstelle zum Kopf" unten).
@@ -30,6 +34,25 @@
 #if !defined(EPF_PROGRAM) || !defined(MODE_NAME) || !defined(MODE_STG) || !defined(MODE_ACTIONS)
   #error "Vor #include <EPFCore.h>: EPF_PROGRAM, MODE_NAME, MODE_STG, MODE_ACTIONS setzen"
 #endif
+#if !defined(EPF_HEADS) || !defined(MODE_ROLES)
+  #error "Vor #include <EPFCore.h>: EPF_HEADS (z.B. \"IR1\") und MODE_ROLES (role*-Bits) setzen"
+#endif
+#ifndef MODE_ACT_RANGE_MM
+#define MODE_ACT_RANGE_MM  0
+#endif
+#ifndef MODE_ACT_MIN_MM
+#define MODE_ACT_MIN_MM    0
+#endif
+#ifndef MODE_COV_LEFT_DEG
+#define MODE_COV_LEFT_DEG  0
+#endif
+#ifndef MODE_COV_RIGHT_DEG
+#define MODE_COV_RIGHT_DEG 0
+#endif
+#ifndef MODE_COV_RANGE_MM
+#define MODE_COV_RANGE_MM  0
+#endif
+#define ROLE_RECHECK_MS    60000UL     // Koepfe so oft neu pruefen (nur wenn kein Scan laeuft)
 
 #include <Arduino.h>
 #include <xComDef6_3.h>
@@ -75,6 +98,9 @@ void        modeObservation(const xMsg& m);     // jede Multicast-Meldung
 const char* modeHelp();
 bool        modeSerial(char c, float arg);      // true = erledigt
 void        requestScan(int step);              // Stell-Protokoll SCAN; ohne Scan nur Meldung
+// Ist der Kopf mit diesem Kuerzel da? checkable = false: nicht pruefbar, gilt als vorhanden.
+// TH1 prueft der Kern selbst; alle anderen Kuerzel aus EPF_HEADS fragt er hier.
+bool        modeHeadCheck(const char* kuerzel, bool& checkable);
 
 uint16_t panOrigin = panServoOrigin;    // Pan-0 in Ticks (NVS EPF_NVS/"panOrg")
 bool     hadNVSpose = false;
@@ -285,6 +311,65 @@ static void initServos() {
 #endif
 }
 
+// ----------------------------------------------------------------- Rolle zur Laufzeit
+// Die Bus-ID gehoert zum Turm, die Rolle zum Kopf: der Turm meldet per roleReport, was er
+// mit den montierten Koepfen IST. Fehlt ein pruefbarer Kopf, gilt keine der MODE_ROLES.
+static bool headCheck(const char* k, bool& checkable) {
+#ifdef EPF_HEAD_TH1
+  if (!strcmp(k, "TH1")) { checkable = true; return tilt.ping(); }
+#endif
+  checkable = false;
+  return modeHeadCheck(k, checkable);
+}
+
+static void buildRole(rolePayload& r) {
+  memset(&r, 0, sizeof(r));
+  strncpy(r.heads, EPF_HEADS, sizeof(r.heads) - 1);
+  char buf[sizeof(r.heads)];
+  strncpy(buf, EPF_HEADS, sizeof(buf) - 1); buf[sizeof(buf) - 1] = 0;
+  bool all = true; uint8_t i = 0;
+  for (char* k = strtok(buf, "+"); k && i < 8; k = strtok(nullptr, "+"), i++) {
+    bool chk = false, ok = headCheck(k, chk);
+    if (chk) r.headsChecked |= (uint8_t)(1u << i);
+    if (ok)  r.headsFound   |= (uint8_t)(1u << i);
+    else     all = false;
+  }
+  r.rolesPlanned = (uint8_t)(MODE_ROLES);
+  r.roles        = all ? r.rolesPlanned : 0;
+  r.actRangeMm   = MODE_ACT_RANGE_MM;  r.actMinMm    = MODE_ACT_MIN_MM;
+  r.covLeftDeg   = MODE_COV_LEFT_DEG;  r.covRightDeg = MODE_COV_RIGHT_DEG;
+  r.covRangeMm   = MODE_COV_RANGE_MM;
+}
+
+String roleText(const rolePayload& r) {
+  static const char* nm[] = {"Aktor", "Sensor", "Licht", "Marker", "Ortung"};
+  String s = "Rolle ";
+  bool any = false;
+  for (int b = 0; b < 5; b++) if (r.roles & (1u << b)) { s += (any ? "+" : ""); s += nm[b]; any = true; }
+  if (!any) s += "keine";
+  if (r.roles != r.rolesPlanned) s += " (geplant 0x" + String(r.rolesPlanned, HEX) + ")";
+  s += ", Koepfe ";
+  char buf[sizeof(r.heads)];
+  memcpy(buf, r.heads, sizeof(buf)); buf[sizeof(buf) - 1] = 0;
+  uint8_t i = 0;
+  for (char* k = strtok(buf, "+"); k; k = strtok(nullptr, "+"), i++) {
+    s += (i ? " " : ""); s += k;
+    s += !(r.headsFound & (1u << i)) ? " fehlt" : ((r.headsChecked & (1u << i)) ? " da" : " (angesagt)");
+  }
+  return s;
+}
+
+// force = immer senden; sonst nur bei Aenderung
+void updateRole(bool force) {
+  rolePayload r; buildRole(r);
+  bool changed = !myRoleValid || memcmp(&r, &myRole, sizeof(r)) != 0;
+  myRole = r; myRoleValid = true;
+  if (changed || force) {
+    sendRoleReport();
+    if (changed) say(roleText(r));
+  }
+}
+
 void reportServos() {
   uint16_t pp = 0; uint8_t pt = 0;
   bool a = pan.readPresentPosition(pp);
@@ -414,6 +499,7 @@ void epfSetup() {
   myPose.validWorldPose = hadNVSpose;
   modeSetup();
   say(String("Programm ") + EPF_PROGRAM);
+  updateRole(true);                     // roleReport: was der Turm mit seinen Koepfen ist
   reportServos();
   sendHB();
   sendSettingsReport();
@@ -428,6 +514,9 @@ void epfLoop() {
   if (mcDataReceived) { xMsg cm = lastMcMsg; mcDataReceived = false; if (!handleCommonMsg(cm)) { modeObservation(cm); handleDeviceCmd(cm); } }
   handleSerial();
   modeLoop();
+
+  static unsigned long roleCheckMs = 0;
+  if (!busy && millis() - roleCheckMs >= ROLE_RECHECK_MS) { roleCheckMs = millis(); updateRole(false); }
 
   if (hbBlinkUntil && millis() < hbBlinkUntil) setPix(0x003000);
   else if (hbBlinkUntil) { hbBlinkUntil = 0; setPix(idleColor()); }

@@ -196,6 +196,12 @@ stationDefinitions device[deviceCount] = {
                              // daraus + aus seinen eigenen langen Spuren, ob der Maeher MAEHT
                              // (dann Katzenerkennung pausiert, Modell-Parameter mow_pause).
                              // "nicht im Dock" heisst NICHT "maeht" (Winterquartier, steht woanders).
+#define roleReport      25   // Rolle eines Geraets ZUR LAUFZEIT (rolePayload, Broadcast): beim Start, bei
+                             // Aenderung und als Antwort auf settingsRequest (nach dem settingsReport).
+                             // Wer einen roleReport geschickt hat, fuer den gilt er STATT der festen Werte
+                             // in device[] (type/actRange/cov...); ohne Meldung bleibt alles wie bisher.
+                             // Heute senden ihn die Drehtuerme EPF0/EPF1 (Rolle haengt am Kopf), das
+                             // Format ist allgemein fuer jedes Geraet.
 
 // Karten-Typen (fuer mapRequest/mapInfo/mapChunk)
 #define mapNoShot   1   // Schusszonen-/No-Shot-Karte (innerhalb = Feuern erlaubt)
@@ -445,6 +451,24 @@ struct __attribute__((packed)) settingsPayload {
   uint16_t supported;   // Bitmaske der vorhandenen Settings (stg*)
   uint16_t values;      // aktueller on/off-Zustand je Setting
   uint16_t actions;     // Bitmaske der ausloesbaren Aktionen (act*)
+};
+// roleReport-Payload (38 Byte): was das Geraet gerade IST. Rollen-Bits (role*), kombinierbar.
+#define roleActor   0x01   // wirkt auf die Katze (Wasser/Spruehen) - scharf/sichern betrifft ihn
+#define roleSensor  0x02   // meldet catObserved (Erfassungsbereich covLeft/Right/Range gilt)
+#define roleLight   0x04   // Licht (z.B. IR-Strahler)
+#define roleMarker  0x08   // Ziellaser / Markierung
+#define roleLocate  0x10   // ermittelt eine Welt-Pose (Rundumscan)
+struct __attribute__((packed)) rolePayload {
+  uint8_t  roles;          // role*-Bits, die JETZT gelten (benoetigte Koepfe gefunden)
+  uint8_t  rolesPlanned;   // role*-Bits laut Programm (auch wenn ein Kopf fehlt)
+  uint8_t  headsFound;     // Bit i = i-ter Kopf in heads gefunden (bzw. angenommen, wenn nicht pruefbar)
+  uint8_t  headsChecked;   // Bit i = i-ter Kopf ist zur Laufzeit pruefbar (sonst nur vom Programm angesagt)
+  uint16_t actRangeMm;     // Wirkreichweite (mm), 0 = kein Aktor
+  uint16_t actMinMm;       // naeher nicht wirken (mm)
+  int16_t  covLeftDeg;     // Erfassungsbereich wie device[] (nur bei roleSensor)
+  int16_t  covRightDeg;
+  uint16_t covRangeMm;
+  char     heads[24];      // Kopf-Kuerzel von unten, '+' getrennt, nullterminiert (EPF/Koepfe.md), z.B. "TH1+SP1"
 };
 
 //cmd Codes für cmdPayload

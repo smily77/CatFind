@@ -32,6 +32,13 @@ struct GwSet { uint8_t sender; uint16_t sup, val, act; bool used; };
 static GwSet gwSet[GW_MAX_SETTINGS];
 static bool  gwSettingsDirty = false;   // erzwingt einen Push, sobald neue Settings kamen
 
+// Rollen zur Laufzeit (roleReport vom Bus, heute EPF0/EPF1). Wie die Settings: pro Sender der
+// neueste Stand, bei jedem Push mitgeschickt (nicht geleert).
+#define GW_MAX_ROLES 6
+struct GwRole { uint8_t sender; rolePayload r; bool used; };
+static GwRole gwRole[GW_MAX_ROLES];
+static bool   gwRolesDirty = false;
+
 // Welt-Posen der Geraete (poseReport vom Bus). Der VPS braucht sie, um die
 // Erfassungsbereiche (xComDef: covLeft/covRight/covRange) als Sektoren in die
 // Welt-Karte zu legen. Wie die Settings: pro Sender der neueste Stand, wird bei
@@ -89,6 +96,16 @@ void gwAddPose(uint8_t sender, const worldPosePayload& wp) {
   gwPose[slot].x = wp.worldX; gwPose[slot].y = wp.worldY;
   gwPose[slot].head = wp.heading; gwPose[slot].mir = wp.mirror;
   gwPosesDirty = true;
+}
+
+void gwAddRole(uint8_t sender, const rolePayload& rp) {
+  gwRolesDirty = true;
+  int slot = -1;
+  for (int i = 0; i < GW_MAX_ROLES; i++) if (gwRole[i].used && gwRole[i].sender == sender) { slot = i; break; }
+  if (slot < 0) for (int i = 0; i < GW_MAX_ROLES; i++) if (!gwRole[i].used) { slot = i; break; }
+  if (slot < 0) return;
+  gwRole[slot].sender = sender; gwRole[slot].r = rp; gwRole[slot].used = true;
+  gwRole[slot].r.heads[sizeof(rp.heads) - 1] = 0;
 }
 
 void gwAddSettings(uint8_t sender, const settingsPayload& sp) {
@@ -315,7 +332,7 @@ void gwFlush() {
     if (slot >= 0) { gwSet[slot].sup = mySettings.supported; gwSet[slot].val = mySettings.values; gwSet[slot].act = mySettings.actions; }
   }
   if (gwEventN == 0 && gwDebugN == 0 && gwHbN == 0 && gwEnvN == 0 && gwActN == 0 &&
-      !gwSettingsDirty && !gwPosesDirty) return;
+      !gwSettingsDirty && !gwPosesDirty && !gwRolesDirty) return;
 
   String body;
   body.reserve(2048 + gwEventN * 160);
@@ -339,6 +356,17 @@ void gwFlush() {
     if (!firstS) body += ','; firstS = false;
     body += "{\"sender\":" + String(gwSet[i].sender) + ",\"sup\":" + String(gwSet[i].sup)
           + ",\"val\":" + String(gwSet[i].val) + ",\"act\":" + String(gwSet[i].act) + "}";
+  }
+  body += "],\"roles\":[";
+  bool firstR = true;
+  for (int i = 0; i < GW_MAX_ROLES; i++) if (gwRole[i].used) {
+    const rolePayload& r = gwRole[i].r; if (!firstR) body += ','; firstR = false;
+    body += "{\"sender\":" + String(gwRole[i].sender) + ",\"roles\":" + String(r.roles)
+          + ",\"planned\":" + String(r.rolesPlanned) + ",\"found\":" + String(r.headsFound)
+          + ",\"checked\":" + String(r.headsChecked) + ",\"act\":" + String(r.actRangeMm)
+          + ",\"actMin\":" + String(r.actMinMm) + ",\"covL\":" + String(r.covLeftDeg)
+          + ",\"covR\":" + String(r.covRightDeg) + ",\"covRange\":" + String(r.covRangeMm)
+          + ",\"heads\":\"" + jsonEsc(String(r.heads)) + "\"}";
   }
   body += "],\"poses\":[";
   bool firstP = true;
@@ -385,6 +413,7 @@ void gwFlush() {
                                        // sonst wuerden Events bei VPS-Fehlern endlos dupliziert)
   gwSettingsDirty = false;
   gwPosesDirty = false;
+  gwRolesDirty = false;
   gwEventN = gwDebugN = gwHbN = gwEnvN = gwActN = 0; gwDropped = 0;
 }
 

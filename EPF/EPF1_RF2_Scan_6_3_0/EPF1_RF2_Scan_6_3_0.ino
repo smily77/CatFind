@@ -11,6 +11,9 @@
 #define EPF_PROGRAM  "EPF1_RF2_Scan_6_3_0"
 #define MODE_NAME    "RF2 Scan"
 #define RANGER_NAME  "X40"
+#define RANGER_HEAD  "RF2"
+#define EPF_HEADS    "RF2"
+#define MODE_ROLES   roleLocate
 #define MODE_ACTIONS ((1u<<actCalibrate)|(1u<<actClearPose))
 #define MODE_STG     0u
 #define VPS_LOC_TIMEOUT_MS 30000

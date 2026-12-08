@@ -12,6 +12,9 @@
 #define EPF_PROGRAM  "EPF1_TF1_Scan_6_3_0"
 #define MODE_NAME    "TF1 Scan"
 #define RANGER_NAME  "TOFSense"
+#define RANGER_HEAD  "TF1"
+#define EPF_HEADS    "TF1"
+#define MODE_ROLES   roleLocate
 #define MODE_ACTIONS ((1u<<actCalibrate)|(1u<<actClearPose))
 #define MODE_STG     0u
 #define VPS_LOC_TIMEOUT_MS 30000

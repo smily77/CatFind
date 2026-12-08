@@ -7,8 +7,8 @@
 // Die Kopf-Schnittstelle (modeSetup/-Loop/-Command/...) stellt diese Datei bereit.
 #pragma once
 
-#ifndef RANGER_NAME
-  #error "RANGER_NAME fehlt (Name des Entfernungsmessers fuer Meldungen)"
+#if !defined(RANGER_NAME) || !defined(RANGER_HEAD)
+  #error "RANGER_NAME (Name fuer Meldungen) und RANGER_HEAD (Kopf-Kuerzel, z.B. \"TF1\") setzen"
 #endif
 
 // Immer von derselben Seite angefahren (Getriebespiel einseitig), je Schritt eine Messung.
@@ -145,6 +145,13 @@ bool modeCommand(const cmdPayload& c) {
 }
 
 void modeObservation(const xMsg&) {}
+
+// Rolle: der Entfernungsmesser-Kopf (RANGER_HEAD, z.B. "TF1") ist pruefbar = beim Start gefunden
+bool modeHeadCheck(const char* k, bool& checkable) {
+  if (!strcmp(k, RANGER_HEAD)) { checkable = true; return rangerPresent(); }
+  checkable = false;
+  return true;
+}
 
 const char* modeHelp() { return "c <schritt> Scan | d Messen | s Entfernungsmesser suchen | L/l Laser an/aus"; }
 

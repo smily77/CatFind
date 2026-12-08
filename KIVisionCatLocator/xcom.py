@@ -43,8 +43,12 @@ class XComDef:
                 r"struct\s+__attribute__\s*\(\(\s*packed\s*\)\)\s+(\w+)\s*\{(.*?)\}\s*;",
                 text, re.S):
             fields = []
-            for ctype, fname in re.findall(r"(\w+)\s+(\w+)\s*;", body):
-                if ctype in _CTYPES:
+            for ctype, fname, alen in re.findall(r"(\w+)\s+(\w+)\s*(?:\[\s*(\d+)\s*\])?\s*;", body):
+                if alen and ctype in ("char", "uint8_t"):   # Text/Bytes fester Laenge (char heads[24];)
+                    fields.append((fname, "%ss" % alen))
+                elif alen:
+                    raise ValueError("xComDef: Feld %s[%s] in %s nicht unterstuetzt" % (fname, alen, name))
+                elif ctype in _CTYPES:
                     fields.append((fname, _CTYPES[ctype]))
                 elif ctype in self._layouts:          # eingebettetes Struct (hbPayload hb;)
                     fields.extend((fname + "." + sub, fmt) for sub, fmt in self._layouts[ctype])

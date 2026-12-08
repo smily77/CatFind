@@ -395,6 +395,7 @@ _events_base = 0                 # ABSOLUTER Index des ersten RAM-Events: /event
                                  # die Live-Ansicht ein, sobald der Puffer voll war)
 _reset_seq = 0
 _settings = {}                   # sender -> {sup, val, act, t}  (aus settingsReport)
+_roles = {}                      # sender -> Rolle zur Laufzeit (roleReport, heute EPF-Tuerme)
 _env = {}                        # sender -> {temp, press, valid, t}  (aus envReport; temp in
                                  # Grad C, press in hPa - Verlauf in SQLite-Tabelle env)
 _poses = {}                      # sender -> {x, y, head, mir, valid, t}  (aus poseReport;
@@ -719,6 +720,13 @@ def ingest():
                              "dz": float(h.get("dz", 0) or 0)}
             if sid >= 0:
                 hb_counts[sid] = hb_counts.get(sid, 0) + 1
+        for r in data.get("roles", []):
+            sid = int(r.get("sender", -1))
+            if sid >= 0:
+                _roles[sid] = {k: int(r.get(k, 0) or 0) for k in
+                               ("roles", "planned", "found", "checked", "act", "actMin",
+                                "covL", "covR", "covRange")}
+                _roles[sid]["heads"] = str(r.get("heads", ""))[:24]
         for s in data.get("settings", []):
             sid = int(s.get("sender", -1))
             _settings[sid] = {"sup": int(s.get("sup", 0)), "val": int(s.get("val", 0)),
@@ -910,7 +918,8 @@ def state():
             settings[str(sid)] = {"sup": s["sup"], "val": s["val"], "act": s["act"],
                                   "name": dev_name(sid),
                                   "ip": dev.get("ip", 0),
-                                  "age": round(now - dev["t"], 1)}
+                                  "age": round(now - dev["t"], 1),
+                                  "role": _roles.get(sid)}
         env = {str(sid): {"temp": e["temp"], "press": e["press"], "valid": e["valid"],
                           "age": round(now - e["t"], 1)} for sid, e in _env.items()}
         return jsonify(now=now, reset_seq=_reset_seq,

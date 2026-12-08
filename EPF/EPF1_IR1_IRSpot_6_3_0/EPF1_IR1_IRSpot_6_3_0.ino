@@ -19,6 +19,8 @@
 #define EPF_TURM     1
 #define EPF_PROGRAM  "EPF1_IR1_IRSpot_6_3_0"
 #define MODE_NAME    "IR"
+#define EPF_HEADS    "IR1"
+#define MODE_ROLES   roleLight
 #define MODE_ACTIONS ((1u<<actClearPose))
 #define MODE_STG     ((1u<<stgIrLight)|(1u<<stgIrAuto))
 // Standort in der Hecke (2026-11-14): Pan nur +/-85 Grad um die 0. Gilt fuer ALLE Pan-
@@ -103,6 +105,10 @@ void modeLoop() {
 }
 
 bool modeCommand(const cmdPayload&) { return false; }
+
+// IR1 haengt heute an einer Schaltleitung: nicht pruefbar, gilt als vorhanden.
+// Nach dem Umbau auf den Servobus (RP2040) hier per Register 3/4 pruefen.
+bool modeHeadCheck(const char*, bool& checkable) { checkable = false; return true; }
 
 const char* modeHelp() { return "i IR-Status"; }
 

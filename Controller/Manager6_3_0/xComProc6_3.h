@@ -651,6 +651,14 @@ void sendSettingsReport() {
   broadcastMsg(settingsReport, sp);
 }
 
+// Rolle zur Laufzeit (roleReport): ein Geraet, das seine Rolle selbst meldet, fuellt myRole
+// und setzt myRoleValid; dann antwortet es auf settingsRequest zusaetzlich mit roleReport.
+rolePayload myRole = {};
+bool        myRoleValid = false;
+void sendRoleReport() {
+  if (myRoleValid) broadcastMsg(roleReport, myRole);
+}
+
 // Eigene Welt-Pose als poseReport broadcasten (Antwort auf poseRequest / Annonce).
 void sendPoseReport() {
   worldPosePayload wp;
@@ -667,6 +675,7 @@ bool handleCommonMsg(const xMsg& m) {
   switch (m.header.msgCode) {
     case settingsRequest:
       if (mySettings.supported || mySettings.actions) sendSettingsReport();
+      sendRoleReport();
       return true;
     case poseRequest:
       sendPoseReport();

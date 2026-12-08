@@ -749,13 +749,28 @@ function doReboot(id,name){
 function reqAll(){ postCmd(255,0,0); }   // Manager broadcastet settingsRequest an alle
 
 let _ctrlSig=null;
+// Rolle zur Laufzeit (roleReport): die Bus-ID gehoert zum Turm, die Rolle zum Kopf.
+// Koepfe: gruen = gefunden, grau = nur vom Programm angesagt (nicht pruefbar), rot = fehlt.
+const ROLE_NAMES=["Aktor","Sensor","Licht","Marker","Ortung"];
+function roleRow(r){
+  const names=b=>ROLE_NAMES.filter((n,i)=>b&(1<<i)).join(" + ")||"keine";
+  const heads=(r.heads||"").split("+").filter(x=>x).map((k,i)=>{
+    const found=r.found&(1<<i), chk=r.checked&(1<<i);
+    const col=!found?"#e55":(chk?"#5c5":"#999");
+    const tip=!found?"fehlt":(chk?"gefunden":"angesagt, nicht prüfbar");
+    return `<span title="${tip}" style="color:${col};font-weight:bold">${k}</span>`;}).join(" ");
+  let t=`<div class="srow"><span>Köpfe ${heads}</span><span>Rolle <b>${names(r.roles)}</b>`;
+  if(r.roles!==r.planned) t+=` <small style="color:#e55">(geplant ${names(r.planned)})</small>`;
+  if(r.act) t+=` <small style="color:#888">· wirkt ${(r.actMin/1000).toFixed(1)}–${(r.act/1000).toFixed(1)} m</small>`;
+  return t+`</span></div>`;
+}
 function renderCtrl(settings,force){
   const el=document.getElementById("ctrl");
   const ids=Object.keys(settings||{}).sort((a,b)=>a-b);
   // Nur neu zeichnen, wenn sich inhaltlich etwas geaendert hat (sup/val/act/ip/name).
   // Sonst baute der 1,5-s-Tick das ganze DOM staendig neu auf -> Flackern + Klicks
   // gingen verloren. Age (Sekunden) bewusst NICHT in die Signatur -> kein Dauer-Rebuild.
-  const sig=JSON.stringify(ids.map(id=>{const s=settings[id],e=lastEnv[id];return [id,s.name,s.sup,s.val,s.act,s.ip,e&&e.temp,e&&e.press,e&&e.valid,envHist[id]&&envHist[id].t.length];}));
+  const sig=JSON.stringify(ids.map(id=>{const s=settings[id],e=lastEnv[id];return [id,s.name,s.sup,s.val,s.act,s.ip,s.role,e&&e.temp,e&&e.press,e&&e.valid,envHist[id]&&envHist[id].t.length];}));
   if(!force && sig===_ctrlSig) return;
   _ctrlSig=sig;
   let h=`<div style="margin-bottom:8px"><button class="tab" onclick="reqAll()">Geräte aktualisieren</button></div>`;
@@ -763,6 +778,7 @@ function renderCtrl(settings,force){
   for(const id of ids){
     const s=settings[id], sup=s.sup, val=s.val, act=s.act;
     h+=`<div class="card"><h3>${s.name} <small style="color:#666">#${id}${s.ip?` .${s.ip}`:""} · ${Math.round(s.age)}s</small></h3>`;
+    if(s.role) h+=roleRow(s.role);
     const triBits=new Set();
     for(const t of TRI) if(sup&(1<<t.l)){
       if(t.ids && !t.ids.includes(+id)) continue;   // Bit-Paar bei diesem Geraet anders belegt

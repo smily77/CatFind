@@ -76,6 +76,24 @@ mklink /J "%USERPROFILE%\Documents\Arduino\libraries\EPFCore" "%USERPROFILE%\Doc
 **EPF0:** In `EPFHw.h` vorbereitet (ESP32 Dev, Pins wie MapDiscovery), als Busgerät #24
 noch nicht getestet; Status-Pixel und AUX-Stecker sind dort noch unbekannt.
 
+## Rolle zur Laufzeit (roleReport)
+
+Der Turm meldet per `roleReport` (msgCode 25, `rolePayload` in `xComDef6_3.h`), was er mit
+den montierten Köpfen **ist**: Rollen (Aktor, Sensor, Licht, Marker, Ortung), Köpfe mit
+gefunden/fehlt, Wirk- und Erfassungsbereich. Gesendet beim Start, bei Änderung (Köpfe alle
+60 s neu geprüft) und als Antwort auf `settingsRequest`. Das Format ist allgemein, jedes
+Gerät darf es senden; wer es sendet, für den gilt es statt der festen Werte in `device[]`.
+
+- **Programm:** `EPF_HEADS` (z. B. `"TH1+SP1"`) und `MODE_ROLES` (z. B. `roleLight`), optional
+  `MODE_ACT_RANGE_MM`, `MODE_ACT_MIN_MM`, `MODE_COV_*`; dazu `modeHeadCheck()`.
+- **Prüfung:** TH1 prüft der Kern (Ping ID 4), Entfernungsmesser `EPFScan.h`
+  (`rangerPresent`). IR1 ist heute nicht prüfbar und gilt als vorhanden.
+- **Fehlt ein prüfbarer Kopf, gilt keine der geplanten Rollen.**
+- **Weg:** Manager reicht `roles` an den VPS weiter, der Steuerungs-Tab zeigt Köpfe und Rolle.
+- **Offen:** Button. Er schärft heute nur `type == PowerActor` über die feste IP und liest
+  „scharf" aus dem PA-Heartbeat. Für einen EPF als Aktor kommt das mit dem ersten
+  Sprühkopf-Programm.
+
 ## Hilfs- und Testprogramme
 
 Hilfs- und Testprogramme (z. B. Hardwaretest, Stellgerät) folgen dem Namensschema
