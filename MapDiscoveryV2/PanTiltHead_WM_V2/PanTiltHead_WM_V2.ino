@@ -25,6 +25,7 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <WiFiUdp.h>
+#include <ArduinoOTA.h>
 #include <Credentials.h>            // ssid, password
 #include <FeetechBus.h>
 #include <FeetechST3020.h>
@@ -427,6 +428,23 @@ static void watchWifi() {
     if (millis() - lostSince > 60000) ESP.restart();
 }
 
+// ── OTA ─────────────────────────────────────────────────────────────────────
+// Hostname = Utility, nicht der Turm (der Head laeuft auf EPF0 wie auf EPF1).
+// Kein Passwort, wie die CatFind-Geraete. Upload nur, wenn kein Scan laeuft.
+static void setUpOTA() {
+    ArduinoOTA.setHostname("MDV2-Head");
+    ArduinoOTA
+        .onStart([]() {
+            Serial.println("OTA: Start");
+            applyLaser(false);
+            applyMarker(false);
+        })
+        .onEnd([]() { Serial.println("OTA: fertig, Neustart"); })
+        .onError([](ota_error_t e) { Serial.printf("OTA: Fehler %u\n", (unsigned)e); });
+    ArduinoOTA.begin();
+    Serial.println("OTA bereit: MDV2-Head");
+}
+
 // ── Setup / Loop ────────────────────────────────────────────────────────────
 void setup() {
     Serial.begin(115200);
@@ -442,6 +460,7 @@ void setup() {
     applyLaser(false);
 
     connectWifi();
+    setUpOTA();
     udp.begin(MDV2_PORT_HEAD);
     applyMarker(false);
     Serial.printf("Bereit, UDP %u\n", MDV2_PORT_HEAD);
@@ -449,6 +468,7 @@ void setup() {
 
 void loop() {
     watchWifi();
+    ArduinoOTA.handle();
     pollUdp();
     stepMeasure();
 
