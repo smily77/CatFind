@@ -309,6 +309,7 @@ FALLBACK_DEVICES = {
     18:("Cat_Identifier","Detector",0,0,0,0), 19:("Cat_Cam","Kamera",0,-31,31,8000),
     20:("KIVision","VisionLocator",0,-50,50,15000), 21:("Dome-C1","HLK",0,-60,60,7000),
     22:("Besucherlicht","LightControl",0,0,0,0), 23:("EPF1","Turret",0,0,0,0),
+    24:("EPF0","Turret",0,0,0,0),
 }
 
 # ------------------------------------------------- Gerätetabelle aus xComDef6_3.h
