@@ -21,16 +21,21 @@ TEMPLATE = os.path.join(HERE, '..', '..', 'Heads', '3D', 'Template', 'TurnBaseHe
 # ---------------------------------------------------------------- Parameter
 CLR      = 0.2      # Luft Servo zu Tasche je Seite
 T_WALL   = 2.4      # Wand
+T_WALL_MX = 6.7     # Wand -x (Befestigungsseite, Gewindeeinsaetze 5,5 tief + 1,2 Boden)
 ROOF     = 1.5      # Dach (Horn-Unterkante liegt 2,0 ueber dem Servo -> 0,5 Luft)
-CAV_X    = (-10.1 - CLR, 19.3)          # Innenraum x (Servo + Elektronikschacht 9 mm)
+CAV_X    = (-10.1 - CLR, 26.6)          # Innenraum x (Servo + Schacht 16,3 mm fuer Buchse/Elektronik)
 CAV_Y    = (-30.1 - CLR, 10.1 + CLR)    # Innenraum y
 Z_BOT    = -46.0    # Unterkante Gehaeuse = Oberkante Boden
-R_OUT    = 3.0      # Aussenradius Ecken
+R_OUT    = 1.0      # Aussenradius Ecken (Ecktuerme decken sie ab)
 R_IN     = 0.6
 CHIM_RI, CHIM_RO, CHIM_Z = 10.8, 12.2, 8.0     # Kamin um die Achse
 CABLE_C, CABLE_R, CABLE_TO, CABLE_Z = (16.0, -4.0), 2.25, 3.45, 6.0   # Kabeldurchgang
-LUG_R, LUG_OFF, LUG_H = 4.3, 2.2, 9.0           # Schraublaschen an den Ecken
-INSERT_D, INSERT_DEPTH = 4.1, 6.0               # Gewindeeinsatz M3 x 3 x 4,6
+LUG_R, LUG_OFF = 4.3, 2.2                       # Schraubsaeulen an den Ecken (volle Hoehe)
+INSERT_D, INSERT_DEPTH = 4.1, 8.0               # Gewindeeinsatz M3 x 3 x 4,6 (Boden, M3 x 8)
+MOUNT_DEPTH = 5.5                               # Befestigung -x: Einsatz 3 + Schraube 2 + 0,5
+MOUNT_Y, MOUNT_Z, MOUNT_A = -10.0, -22.0, 30.0  # Quadrat 30 x 30 mittig auf der -x-Seite
+JACK_X, JACK_Z = 18.45, -9.0                    # Buchse L712AS in der -y-Schmalseite, oben
+JACK_HOLE, JACK_FLANGE_R, JACK_PANEL = 11.3, 8.3, 2.0   # Loch 11,18 empf., Flansch Oe15,7, Wand max 2,29
 LID_T    = 3.0      # Boden
 LID_LIP  = 1.2      # Boden steht rundum 1,2 mm ueber (Tropfkante)
 GROOVE_W, GROOVE_D = 2.2, 1.5                   # Nut fuer 2-mm-Silikonschnur (25 % Pressung)
@@ -56,24 +61,40 @@ def stadium(x0, x1, y0, y1, z0, z1):
     return Pos((x0 + x1) / 2, (y0 + y1) / 2, z0) * extrude(SlotOverall(w, h), z1 - z0)
 
 cx0, cx1 = CAV_X; cy0, cy1 = CAV_Y
-ox0, ox1, oy0, oy1 = cx0 - T_WALL, cx1 + T_WALL, cy0 - T_WALL, cy1 + T_WALL
+ox0, ox1, oy0, oy1 = cx0 - T_WALL_MX, cx1 + T_WALL, cy0 - T_WALL, cy1 + T_WALL
 CORNERS = [(ox0, oy0, -1, -1), (ox1, oy0, 1, -1), (ox1, oy1, 1, 1), (ox0, oy1, -1, 1)]
 LUGS = [(x + sx * LUG_OFF, y + sy * LUG_OFF) for x, y, sx, sy in CORNERS]
+
+def tower(x, y, sx, sy, lx, ly, z0, z1, grow=0.0):
+    """Eckturm um das Schraubloch: Quadrat, aussen mit LUG_R gerundet, 1,5 mm in beide Waende greifend."""
+    r = LUG_R + grow
+    t = cyl(lx, ly, r, z0, z1)
+    t += rr(*sorted((x - sx * 1.5, lx)), *sorted((y - sy * 1.5, ly + sy * r)), 0, z0, z1)
+    t += rr(*sorted((x - sx * 1.5, lx + sx * r)), *sorted((y - sy * 1.5, ly)), 0, z0, z1)
+    return t
 
 # ---------------------------------------------------------------- Gehaeuse
 def housing():
     p = rr(ox0, ox1, oy0, oy1, R_OUT, Z_BOT, ROOF)
     for (x, y, sx, sy), (lx, ly) in zip(CORNERS, LUGS):
-        p += cyl(lx, ly, LUG_R, Z_BOT, Z_BOT + LUG_H)
-        bx0, bx1 = sorted((x - sx * 3, lx)); by0, by1 = sorted((y - sy * 3, ly))
-        p += rr(bx0, bx1, by0, by1, 0, Z_BOT, Z_BOT + LUG_H)
+        # Saeule ueber die ganze Hoehe, breit an die Ecke angebunden (bricht nicht ab)
+        p += tower(x, y, sx, sy, lx, ly, Z_BOT, ROOF)
     # Innenraum
     p -= rr(cx0, cx1, cy0, cy1, R_IN, Z_BOT - 1, 0)
     # Fuehrungsrippen fuer das Servo auf der Schachtseite (an beiden Enden)
-    p += rr(10.1 + CLR, 11.8, cy0, cy0 + 1.6, 0, -40, 0)
+    p += rr(10.1 + CLR, 11.8, cy0, cy0 + 1.6, 0, -40, JACK_Z - JACK_FLANGE_R - 0.5)   # unter der Buchse
     p += rr(10.1 + CLR, 11.8, cy1 - 1.6, cy1, 0, -40, 0)
-    # Ablage fuer den Stamp (liegt hochkant an der Aussenwand, Unterkante z -20,5)
-    p += rr(cx1 - 2.0, cx1, -29.5, -5.5, 0, -22.0, -20.5)
+    # Ablage fuer den Stamp (hochkant an der Aussenwand unter der Buchse, Unterkante z -38,5)
+    p += rr(cx1 - 2.0, cx1, -29.5, -5.5, 0, -40.0, -38.5)
+    # Buchse L712AS: Loch durch die -y-Wand, innen plangesenkt auf 2,0 mm Wandstaerke
+    p -= Pos(JACK_X, oy0 + T_WALL / 2, JACK_Z) * Rot(90, 0, 0) * Cylinder(JACK_HOLE / 2, T_WALL + 2)
+    p -= Pos(JACK_X, cy0 - (T_WALL - JACK_PANEL) / 2 + 0.01, JACK_Z) * Rot(90, 0, 0) * \
+         Cylinder(JACK_FLANGE_R, T_WALL - JACK_PANEL + 0.02)
+    # Befestigung: 4 Gewindeeinsaetze in der -x-Wand (Quadrat)
+    for dy in (-MOUNT_A / 2, MOUNT_A / 2):
+        for dz in (-MOUNT_A / 2, MOUNT_A / 2):
+            p -= Pos(ox0 + MOUNT_DEPTH / 2 - 0.01, MOUNT_Y + dy, MOUNT_Z + dz) * Rot(0, 90, 0) * \
+                 Cylinder(INSERT_D / 2, MOUNT_DEPTH)
     # Kamin um die Achse + Durchgang fuer den Kragen
     p += cyl(0, 0, CHIM_RO, ROOF - 0.01, CHIM_Z)
     p -= cyl(0, 0, CHIM_RI, ROOF - 0.01, CHIM_Z + 1)
@@ -90,9 +111,7 @@ def housing():
 def lid():
     l = rr(ox0 - LID_LIP, ox1 + LID_LIP, oy0 - LID_LIP, oy1 + LID_LIP, R_OUT + LID_LIP, Z_BOT - LID_T, Z_BOT)
     for (x, y, sx, sy), (lx, ly) in zip(CORNERS, LUGS):
-        l += cyl(lx, ly, LUG_R + 0.7, Z_BOT - LID_T, Z_BOT)
-        bx0, bx1 = sorted((x - sx * 3, lx)); by0, by1 = sorted((y - sy * 3, ly))
-        l += rr(bx0, bx1, by0, by1, 0, Z_BOT - LID_T, Z_BOT)
+        l += tower(x, y, sx, sy, lx, ly, Z_BOT - LID_T, Z_BOT, grow=0.7)
     # Nut fuer die Silikonschnur, mittig unter der Wand
     g0, g1 = 0.1, 0.1 + GROOVE_W
     groove = rr(cx0 - g1, cx1 + g1, cy0 - g1, cy1 + g1, R_IN + g1, Z_BOT - GROOVE_D, Z_BOT + 1) \
@@ -106,9 +125,6 @@ def lid():
     l += cyl(0, 0, 6.5, Z_BOT - 0.01, -40.0) - cyl(0, 0, 3.6, Z_BOT - 1, -39)
     for x in (-6.0, 6.0):
         l += cyl(x, -25.0, 2.5, Z_BOT - 0.01, -40.0)
-    # Kabeleinfuehrung 12 V (unten, mit Roehrchen)
-    l += cyl(13.5, -18.0, 3.8, Z_BOT - 0.01, -42.0)
-    l -= cyl(13.5, -18.0, 2.6, Z_BOT - LID_T - 1, -41)
     # Senkschrauben M3 (90 Grad)
     for lx, ly in LUGS:
         l -= cyl(lx, ly, 1.7, Z_BOT - LID_T - 1, Z_BOT + 1)
@@ -173,3 +189,6 @@ if __name__ == '__main__':
     print('min Abstand Einsatzloch-Rand zu Nut: %.2f mm' %
           min(Point(x, y).distance(g) - INSERT_D / 2 for x, y in LUGS))
     print('Aussenmasse Gehaeuse x %.1f..%.1f  y %.1f..%.1f' % (ox0, ox1, oy0, oy1))
+    print('Restwand hinter Befestigungseinsatz: %.2f mm' % (T_WALL_MX - MOUNT_DEPTH))
+    print('Buchse: Flansch x %.2f..%.2f (Innenraum %.1f..%.1f, Rippe bis 11,8), z %.2f..%.2f (Dach 0)' %
+          (JACK_X - 7.85, JACK_X + 7.85, cx0, cx1, JACK_Z - 7.85, JACK_Z + 7.85))
