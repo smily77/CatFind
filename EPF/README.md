@@ -18,6 +18,7 @@ Stand 2026-12-08, Nomenklatur festgelegt mit dem User und umgesetzt.
 |---|---|---|
 | **EPF0** | #24 (DHCP) | Drehturm des MapDiscovery: ESP32 Dev, Pan ST3020 an 12 V |
 | **EPF1** | #23 (DHCP) | XIAO ESP32-S3, Pan ST3215 |
+| **EPF3** | offen | M5Stack Stamp, Pan ST3020 an 12 V, DC-DC 12->5 V; Gehaeuse `EPF3/3D/` |
 
 - Die **Bus-ID gehört zum Turm**, nicht zum Kopf. EPF1 ist #23, egal welcher Kopf montiert ist.
 - Der Turm soll zur Laufzeit melden, welche Rolle er mit dem montierten Kopf hat
