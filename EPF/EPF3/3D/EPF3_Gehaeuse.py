@@ -122,7 +122,10 @@ def lid():
     l += rr(cx0 + t0, cx1 - t0, cy0 + t0, cy1 - t0, max(R_IN - t0, 0.3), Z_BOT - 0.01, Z_BOT + TONGUE_H) \
        - rr(cx0 + t1, cx1 - t1, cy0 + t1, cy1 - t1, 0.3, Z_BOT - 1, Z_BOT + TONGUE_H + 1)
     # Auflage Servo: Ring um den Zapfen + zwei Stuetzen am fernen Ende
-    l += cyl(0, 0, 6.5, Z_BOT - 0.01, -40.0) - cyl(0, 0, 3.6, Z_BOT - 1, -39)
+    # Unterseite ST3020 (Waveshare-STEP): Koerper z -40, Absatz Oe12,9 (Fase) bis z -41,5
+    # mit planer Flaeche r 4,4..5,8, darin Ring r 3,2..3,6 bis z -41,8, Zapfen Oe6 bis -45,7.
+    # Ring drueckt auf den Absatz (r 4,1..6,5), nicht auf den Koerper.
+    l += cyl(0, 0, 6.5, Z_BOT - 0.01, -41.5) - cyl(0, 0, 4.1, Z_BOT - 1, -39)
     for x in (-6.0, 6.0):
         l += cyl(x, -25.0, 2.5, Z_BOT - 0.01, -40.0)
     # Senkschrauben M3 (90 Grad)

@@ -21,7 +21,8 @@ ist der am Servo. Speisung 12 V ueber die wasserdichte Buchse **Switchcraft L712
 
 ## Aufbau
 - **Servo** wird von unten in die Tasche geschoben, der Kragen (Oe13) geht durchs Dach. Der Boden
-  drueckt das Servo mit einem Ring um den unteren Zapfen und zwei Stuetzen ans Dach. Keine
+  drueckt das Servo mit einem Ring auf den Absatz um den unteren Zapfen (Oe12,9, 1,5 mm unter
+  der Servo-Unterseite) und zwei Stuetzen auf die Unterseite ans Dach. Keine
   Schrauben am Servo, die Tasche (0,2 mm Luft) haelt es gegen Verdrehen.
 - **Schacht** 16,3 mm breit neben dem Servo (+x). Oben an der -y-Schmalseite sitzt die Buchse,
   darunter der Stamp hochkant an der Aussenwand (steht auf der Ablage, Unterkante z -38,5), der
@@ -57,4 +58,6 @@ ist der am Servo. Speisung 12 V ueber die wasserdichte Buchse **Switchcraft L712
 - ST3020-Masse aus dem Feetech-Datenblatt (STS3020) und dem Waveshare-STEP: Gehaeuse
   40,2 x 20,2 x 40, Achse 10,1 mm vom Ende, Horn-Unterkante 2,0 mm ueber dem Servo (0,5 mm Luft
   zum Dach).
+  Unterseite: Absatz um den Zapfen 1,5 mm (plane Flaeche r 4,4..5,8), darin Ring bis 1,8 mm,
+  Zapfen 5,7 mm (Rev. 3, nach Probedruck: Rev. 2 hatte den Absatz nicht, Boden ging nicht zu).
 - Stamp 24 x 18 x 4,6 mm (Stamp Pico), DC-DC 17 x 12 mm laut Angebot.
