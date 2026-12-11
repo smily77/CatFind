@@ -6,7 +6,7 @@
 # Koordinaten (Welt, mm): Servoachse = (0,0), z = 0 = Oberseite Servogehaeuse (ST3020).
 # Servo: x +/-10,1, y -30,1..+10,1 (Achse 10,1 mm vom Ende), Gehaeuse z -40..0,
 # Zapfen unten Oe6 bis z -45,6, Kragen Oe13 z 0..1, Alu-Horn Oe20 z 2,0..6,5,
-# Horn-Gewinde 4x M2,5 auf r = 7 mm.  +x = Seite mit Servostecker und Elektronikschacht.
+# Horn-Gewinde 4x M3 auf r = 7 mm.  +x = Seite mit Servostecker und Elektronikschacht.
 #
 # Kopfadapter: Oberseite ist ein exakter Ausschnitt der Template-Cover-Oberseite
 # (Pogo-Schlitz, Nuten unveraendert), Kopfmitte auf der Drehachse, Pogo hinten (-y).
@@ -49,7 +49,7 @@ RIM_W    = 1.6
 FOOT     = (-20.75, 28.75, 4.32, 64.0)          # Cover-Fussabdruck (Template-Koordinaten)
 AX_T     = ((FOOT[0] + FOOT[1]) / 2, (FOOT[2] + FOOT[3]) / 2)   # Achse in Template-Koordinaten
 SLOT     = (-10.453, 18.453, 8.249, 16.454)     # Pogo-Schlitz im Template
-SCREW_HEAD_R = 3.0  # Senkung M2,5-Zylinderkopf (Kopf ~5,5 mm)
+SCREW_HEAD_R = 3.0  # Senkung M3-Zylinderkopf (Kopf ~5,5 mm)
 # Loecher fuer Clip/Zubehoer wie TurnBaseUpServo: Oe4 5 tief (Einsatz oder M3), dann Oe3 bis 12 tief.
 # Template-Koordinaten, zc = Tiefe unter der Oberseite.
 SIDE_HOLES  = [(y, 7.0) for y in (23.93, 34.92, 45.92)]      # beide Seiten (x = FOOT x0/x1)
@@ -162,7 +162,7 @@ def adapter_body():
     b -= cyl(ax, ay, 3.25, -1, zc(HORN_TOP) + 1)                           # Zugang Hornschraube
     for a in (0, 90, 180, 270):
         hx, hy = ax + 7 * np.cos(np.radians(a)), ay + 7 * np.sin(np.radians(a))
-        b -= cyl(hx, hy, 1.4, -1, zc(HORN_TOP) + 1)                        # M2,5 durch
+        b -= cyl(hx, hy, 1.7, -1, zc(HORN_TOP) + 1)                        # M3 durch (Oe3,4)
         b -= cyl(hx, hy, SCREW_HEAD_R, -1, zc(HORN_TOP + 4.0))             # Senkung Kopf, 4 mm Klemmlaenge
     return b
 
@@ -177,7 +177,7 @@ def adapter():
     skin = trimesh.boolean.intersection([cover, clip], engine='manifold')
     body = tm(adapter_body(), 'adbody')
     m = trimesh.boolean.union([skin, body], engine='manifold')
-    # Schraubenzugang durch die Haut (Hornschraube + 4x M2,5 Senkungen)
+    # Schraubenzugang durch die Haut (Hornschraube + 4x M3 Senkungen)
     ax, ay = AX_T
     holes = cyl(ax, ay, 3.25, -1, AD_PLATE + 0.5)
     for a in (0, 90, 180, 270):

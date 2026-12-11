@@ -44,7 +44,7 @@ ist der am Servo. Speisung 12 V ueber die wasserdichte Buchse **Switchcraft L712
   sie koennen nicht abbrechen. Die Schrauben liegen ausserhalb der Dichtung. Der Boden steht
   1,2 mm ueber (Tropfkante). Keine Kabeleinfuehrung mehr im Boden.
 - **Kopfadapter** (Rev. 4): massive Platte 13,5 mm dick, sitzt mit einer Nabe Oe20 auf dem
-  Alu-Horn des ST3020 (Kegel 45 Grad von der Nabe zur Platte, 0,5 mm ueber dem Kamin). 4x **M2,5 x 6** Zylinderkopf von oben in die Horngewinde (r = 7 mm), Senkung Oe6 (Kopf ~5,5), 15 mm tief. Loch Oe6,5 in der Mitte fuer die Hornschraube. Unter der Platte (z 6..12) liegt die Kabelschlaufe.
+  Alu-Horn des ST3020 (Kegel 45 Grad von der Nabe zur Platte, 0,5 mm ueber dem Kamin). 4x **M3** Zylinderkopf von oben in die Horngewinde (r = 7 mm), Durchgang Oe3,4, Senkung Oe6 (Kopf ~5,5), 15 mm tief, Klemmlaenge 4 mm: **M3 x 8** (4 mm im Horn, Horn 4,5 dick) oder M3 x 6 (nur 2 mm). Loch Oe6,5 in der Mitte fuer die Hornschraube. Unter der Platte (z 6..12) liegt die Kabelschlaufe.
   Die Oberseite ist ein exakter Ausschnitt des Template-Covers (Pogo-Schlitz und Nuten
   unveraendert), dort wird die Pogo-Leiste eingeklebt wie bei einem Kopf; darunter ist der
   Loetraum offen. Der Schirmrand reicht bis 4 mm ueber das Dach und deckt Kamin und
