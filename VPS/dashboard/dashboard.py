@@ -580,6 +580,10 @@ def init_db():
         t REAL, rssi INT, fails INT, err INT, failms INT, maxfail INT, post INT,
         poll INT, pollcode INT, disc INT, heap INT, q INT, up INT, len INT)""")
     _db.execute("CREATE INDEX IF NOT EXISTS idx_gw_diag_t ON gw_diag(t)")
+    cols = {r[1] for r in _db.execute("PRAGMA table_info(gw_diag)")}
+    for c in ("mcqdrop", "mcqmax"):                 # MC-Empfangsqueue des Managers
+        if c not in cols:
+            _db.execute("ALTER TABLE gw_diag ADD COLUMN %s INT DEFAULT 0" % c)
     _db.commit()
     for sid, t, temp, press in _db.execute(
             "SELECT sender,MAX(t),temp,press FROM env GROUP BY sender").fetchall():
@@ -879,11 +883,14 @@ def ingest():
         try:
             row = tuple(int(dg.get(k, 0) or 0) for k in
                         ("rssi", "fails", "err", "failms", "maxfail", "post", "poll",
-                         "pollcode", "disc", "heap", "q", "up", "len"))
-            if row[1] or row[5] > 1000 or row[6] > 1000 or int(now // 60) != _gw_diag_min[0]:
+                         "pollcode", "disc", "heap", "q", "up", "len", "mcqdrop", "mcqmax"))
+            if (row[1] or row[5] > 1000 or row[6] > 1000 or row[13] or
+                    int(now // 60) != _gw_diag_min[0]):
                 _gw_diag_min[0] = int(now // 60)
                 with _db_lock:
-                    _db.execute("INSERT INTO gw_diag VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (now,) + row)
+                    _db.execute("INSERT INTO gw_diag(t,rssi,fails,err,failms,maxfail,post,poll,"
+                                "pollcode,disc,heap,q,up,len,mcqdrop,mcqmax) "
+                                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (now,) + row)
                     _db.commit()
         except (TypeError, ValueError):
             pass

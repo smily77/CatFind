@@ -38,6 +38,10 @@ static uint32_t gwMaxFailMs = 0;        // laengste Dauer eines fehlgeschlagenen
 static uint16_t gwDisc = 0;             // WLAN-Abbrueche seit Boot
 static bool     gwWifiWasUp = true;
 static uint32_t gwPollMs = 0;           // Dauer der letzten Kommando-Abfrage
+static uint32_t gwMcqDrop = 0;          // seit dem letzten Push in der MC-Empfangsqueue verworfen
+static uint16_t gwMcqMax = 0;           // hoechster Fuellstand der MC-Queue seit dem letzten Push
+void gwNoteMcq(uint16_t n) { gwMcqDrop += n; }
+void gwNoteMcqFill(uint16_t n) { if (n > gwMcqMax) gwMcqMax = n; }
 static int      gwPollCode = 0;
 static void gwNoteFail(int code, uint32_t ms) {
   if (gwFailCnt == 0) gwFirstFailMs = millis();
@@ -443,6 +447,7 @@ void gwFlush() {
         + ",\"poll\":" + String(gwPollMs) + ",\"pollcode\":" + String(gwPollCode)
         + ",\"disc\":" + String(gwDisc) + ",\"heap\":" + String(ESP.getFreeHeap())
         + ",\"q\":" + String(gwEventN) + ",\"up\":" + String(millis() / 1000)
+        + ",\"mcqdrop\":" + String(gwMcqDrop) + ",\"mcqmax\":" + String(gwMcqMax)
         + ",\"len\":" + String(body.length()) + "}}";
 
   HTTPClient http;
@@ -465,7 +470,7 @@ void gwFlush() {
   gwPosesDirty = false;
   gwRolesDirty = false;
   gwEvHead = (gwEvHead + nEv) % GW_EVQ; gwEventN -= nEv;      // gesendete Events aus der Warteschlange
-  gwLastPostMs = dPost; gwFailCnt = 0; gwLastErr = 0; gwMaxFailMs = 0;
+  gwLastPostMs = dPost; gwFailCnt = 0; gwLastErr = 0; gwMaxFailMs = 0; gwMcqDrop = 0; gwMcqMax = 0;
   gwDebugN = gwHbN = gwEnvN = gwActN = 0; gwDropped = 0;
 }
 

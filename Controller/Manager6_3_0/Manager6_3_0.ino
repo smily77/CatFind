@@ -22,7 +22,8 @@ bool targetAlarm = false;
 // Multicast-Empfangsqueue statt Single-Buffer: der AsyncUDP-Task sammelt Pakete
 // auch waehrend der blockierenden Gateway-HTTP-Posts (gwFlush/gwPollCommands) -
 // vorher gingen dabei ~50% der Events bei 10-Hz-Radar-Bursts verloren.
-#define MC_QUEUE_LEN 24
+#define MC_QUEUE_LEN 200   // 2026-12-11: 24 -> 200 (~14 kB); bei 20-46 Meldungen/s und
+                            // 1-2,5 s langsamen POSTs (schwaches WLAN) lief 24 ueber
 
 // Dasselbe fuer Karten-Anfragen: nach jedem mapInfo-Announce fragen alle Sensoren
 // gleichzeitig an. Im Single-Buffer (lastUcMsg) ueberlebte davon nur eine Anfrage,
@@ -112,7 +113,8 @@ void loop() {
   }
   {
     uint16_t qd = mcQueueDropped();    // Queue lief ueber (extremer Burst) -> sichtbar machen
-    if (qd) gwAddDebug("MC-Queue voll: " + String(qd) + " Pakete verworfen");
+    if (qd) { gwAddDebug("MC-Queue voll: " + String(qd) + " Pakete verworfen"); gwNoteMcq(qd); }
+    gwNoteMcqFill((uint16_t)((mcQHead + MC_QUEUE_LEN - mcQTail) % MC_QUEUE_LEN));
   }
   xMsg mcMsg;
   while (mcQueuePop(mcMsg)) {
