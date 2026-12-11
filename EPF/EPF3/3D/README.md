@@ -14,7 +14,7 @@ ist der am Servo. Speisung 12 V ueber die wasserdichte Buchse **Switchcraft L712
 
 ## Masse
 - Gehaeuse 46,0 x 45,4 mm, mit den Ecksaeulen 59,0 x 58,4 mm. Hoehe Boden-Unterkante bis
-  Kopfauflage 67 mm (Boden 3, Gehaeuse 47,5, Kamin bis +8, Adapter-Oberseite +18).
+  Kopfauflage 74,5 mm (Boden 3, Gehaeuse 47,5, Kamin bis +8, Adapter-Oberseite +25,5).
 - Breiter als Rev. 1 (34,4) wegen der Buchse (+7,3 mm Schacht) und der dicken
   Befestigungswand (+4,3 mm). Die Buchse hinter dem Servo haette das Gehaeuse ~20 mm laenger gemacht.
 - Kopfadapter = Fussabdruck eines Kopfs (49,5 x 59,68 mm), Kopfmitte auf der Drehachse.
@@ -43,16 +43,16 @@ ist der am Servo. Speisung 12 V ueber die wasserdichte Buchse **Switchcraft L712
   **Ecksaeulen**. Die Saeulen gehen ueber die ganze Hoehe bis ins Dach und greifen in beide Waende,
   sie koennen nicht abbrechen. Die Schrauben liegen ausserhalb der Dichtung. Der Boden steht
   1,2 mm ueber (Tropfkante). Keine Kabeleinfuehrung mehr im Boden.
-- **Kopfadapter**: sitzt auf dem Alu-Horn (Oe20) des ST3020, 4x **M2,5 x 6** Zylinderkopf von oben
-  in die Horngewinde (r = 7 mm), Senkung Oe6 (Kopf ~5,5), Nabe darueber auf Oe23 verbreitert. Loch Oe6,5 in der Mitte fuer die Hornschraube.
+- **Kopfadapter** (Rev. 4): massive Platte 13,5 mm dick, sitzt mit einer Nabe Oe20 auf dem
+  Alu-Horn des ST3020 (Kegel 45 Grad von der Nabe zur Platte, 0,5 mm ueber dem Kamin). 4x **M2,5 x 6** Zylinderkopf von oben in die Horngewinde (r = 7 mm), Senkung Oe6 (Kopf ~5,5), 15 mm tief. Loch Oe6,5 in der Mitte fuer die Hornschraube. Unter der Platte (z 6..12) liegt die Kabelschlaufe.
   Die Oberseite ist ein exakter Ausschnitt des Template-Covers (Pogo-Schlitz und Nuten
   unveraendert), dort wird die Pogo-Leiste eingeklebt wie bei einem Kopf; darunter ist der
   Loetraum offen. Der Schirmrand reicht bis 4 mm ueber das Dach und deckt Kamin und
   Kabelroehrchen ab.
-- **Clip**: beidseitig das mittlere Stapelloch des Templates (7 mm unter der Oberseite, Oe4 4,9 tief
-  fuer Einsatz oder M3, dann Oe3 bis 9,3), Wandblock 1:1 aus dem Template-Cover. Der Kopf darueber
-  bestimmt den Clip: Standard-Kopf -> Template-Clip (18,1), R50-C -> `R50C_Clip_R50oben.stl` (26,1).
-  Der Block liegt 1,5 mm ueber dem Kabelroehrchen.
+- **Loecher seitlich und vorne** wie am Turm TurnBaseUpServo: Oe4 5 tief (Einsatz M3 x 3 x 4,6 oder M3),
+  dann Oe3 bis 12 tief. Seitlich je 3 (7 mm unter der Oberseite, Lage wie die Stapelloecher der Koepfe),
+  vorne 3 (Mitte 10 mm unter der Oberseite, 10 / 11 mm daneben 6 mm darunter). Clip: Standard-Kopf ->
+  Template-Clip (18,1), R50-C -> `R50C_Clip_R50oben.stl` (26,1).
 - **Leitungen zur Kupplung**: vom Roehrchen um den Kamin herum zur Pogo-Leiste, genug Schlaufe
   fuer den Drehbereich lassen (weiche Silikonlitze).
 

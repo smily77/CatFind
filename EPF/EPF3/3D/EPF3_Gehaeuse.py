@@ -41,16 +41,20 @@ LID_LIP  = 1.2      # Boden steht rundum 1,2 mm ueber (Tropfkante)
 GROOVE_W, GROOVE_D = 2.2, 1.5                   # Nut fuer 2-mm-Silikonschnur (25 % Pressung)
 TONGUE_H, TONGUE_W, TONGUE_CLR = 3.0, 1.6, 0.25
 HORN_TOP = 6.5
-AD_TOP   = 18.0     # Oberseite Kopfadapter (Welt)
-AD_PLATE = 5.5      # Dicke Adapterplatte (Cover-Haut 3,5 + 2)
+AD_TOP   = 25.5     # Oberseite Kopfadapter (Welt)
+AD_PLATE = 13.5     # Dicke Adapterplatte, massiv: Loecher seitlich/vorne liegen ganz drin;
+                    # Unterseite z 12 -> darunter Kabelschlaufe Roehrchen -> Pogo
 AD_RIM_Z = 4.0      # Schirmrand reicht bis z = 4
 RIM_W    = 1.6
 FOOT     = (-20.75, 28.75, 4.32, 64.0)          # Cover-Fussabdruck (Template-Koordinaten)
 AX_T     = ((FOOT[0] + FOOT[1]) / 2, (FOOT[2] + FOOT[3]) / 2)   # Achse in Template-Koordinaten
 SLOT     = (-10.453, 18.453, 8.249, 16.454)     # Pogo-Schlitz im Template
 SCREW_HEAD_R = 3.0  # Senkung M2,5-Zylinderkopf (Kopf ~5,5 mm)
-CLIP_Y   = 34.92    # mittleres Stapelloch im Template (7 mm unter Oberkante, Oe4 4,9 tief + Oe3 bis 9,3)
-CLIP_BLOCKS = [(-20.8, -10.0), (18.5, 28.8)]    # Wandbloecke links/rechts, 1:1 aus dem Template-Cover
+# Loecher fuer Clip/Zubehoer wie TurnBaseUpServo: Oe4 5 tief (Einsatz oder M3), dann Oe3 bis 12 tief.
+# Template-Koordinaten, zc = Tiefe unter der Oberseite.
+SIDE_HOLES  = [(y, 7.0) for y in (23.93, 34.92, 45.92)]      # beide Seiten (x = FOOT x0/x1)
+FRONT_HOLES = [(-6.0, 6.0), (4.0, 10.0), (15.0, 6.0)]        # vorne (y = FOOT y1): Mitte, -10 / +11 daneben
+HOLE_D1, HOLE_L1, HOLE_D2, HOLE_L2 = 4.0, 5.0, 3.0, 12.0
 
 def rr(x0, x1, y0, y1, r, z0, z1):
     f = RectangleRounded(x1 - x0, y1 - y0, r) if r > 0 else Rectangle(x1 - x0, y1 - y0)
@@ -147,8 +151,12 @@ def adapter_body():
     b += rr(-16.0, 24.0, fy0 + 1.0, fy1 - 2.0, 0, 1.9, 3.6)                # Haut innen auffuellen
     b += rr(fx0, fx1, fy0, fy1, 2.0, AD_PLATE - 0.01, zc(AD_RIM_Z)) \
        - rr(fx0 + RIM_W, fx1 - RIM_W, fy0 + RIM_W, fy1 - RIM_W, 0.6, AD_PLATE, zc(AD_RIM_Z) + 1)
-    b += cyl(ax, ay, 10.0, AD_PLATE - 0.01, zc(HORN_TOP))                  # Nabe auf dem Horn
-    b += cyl(ax, ay, 11.5, AD_PLATE - 0.01, zc(CHIM_Z + 1.5))              # breiter ueber dem Kamin (Wand um die Senkungen)
+    # Nabe auf dem Horn: Oe20 bis 0,5 ueber den Kamin, darueber Kegel 45 Grad zur Platte
+    # (Wand um die Senkungen, kein Ueberhang: Druck Oberseite unten)
+    zk = CHIM_Z + 0.5
+    b += cyl(ax, ay, 10.0, zc(zk) - 0.01, zc(HORN_TOP))
+    hcone = AD_TOP - AD_PLATE - zk
+    b += Pos(ax, ay, AD_PLATE - 0.01) * Cone(10.0 + hcone, 10.0, hcone + 0.02, align=(Align.CENTER, Align.CENTER, Align.MIN))
     sx0, sx1, sy0, sy1 = SLOT
     b -= stadium(sx0 - 1, sx1 + 1, sy0 - 1, sy1 + 1, 1.0, zc(HORN_TOP))  # Loetraum unter dem Pogo
     b -= cyl(ax, ay, 3.25, -1, zc(HORN_TOP) + 1)                           # Zugang Hornschraube
@@ -167,10 +175,6 @@ def adapter():
     cover = trimesh.load(TEMPLATE)
     clip = trimesh.creation.box(bounds=[[-40, -10, -1], [50, 80, 3.5]])
     skin = trimesh.boolean.intersection([cover, clip], engine='manifold')
-    # Clip-Loch (mittleres Stapelloch) beidseitig: Wandblock exakt aus dem Template uebernehmen
-    for x0, x1 in CLIP_BLOCKS:
-        blk = trimesh.creation.box(bounds=[[x0, CLIP_Y - 4.5, -1], [x1, CLIP_Y + 4.5, 7 + 2 + 1.5]])
-        skin = trimesh.boolean.union([skin, trimesh.boolean.intersection([cover, blk], engine='manifold')], engine='manifold')
     body = tm(adapter_body(), 'adbody')
     m = trimesh.boolean.union([skin, body], engine='manifold')
     # Schraubenzugang durch die Haut (Hornschraube + 4x M2,5 Senkungen)
@@ -179,6 +183,18 @@ def adapter():
     for a in (0, 90, 180, 270):
         hx, hy = ax + 7 * np.cos(np.radians(a)), ay + 7 * np.sin(np.radians(a))
         holes += cyl(hx, hy, SCREW_HEAD_R, -1, AD_TOP - HORN_TOP - 4.0)
+    fx0, fx1, fy0, fy1 = FOOT
+    def bore(p, d):     # Stufenloch von der Aussenflaeche p in Richtung d
+        p, d = Vector(*p), Vector(*d)
+        out = None
+        for dia, l0, l1 in ((HOLE_D1, -1.0, HOLE_L1), (HOLE_D2, HOLE_L1 - 0.01, HOLE_L2)):
+            c = Solid.make_cylinder(dia / 2, l1 - l0, Plane(origin=p + d * l0, z_dir=d))
+            out = c if out is None else out + c
+        return out
+    for y, z in SIDE_HOLES:
+        holes += bore((fx0, y, z), (1, 0, 0)) + bore((fx1, y, z), (-1, 0, 0))
+    for x, z in FRONT_HOLES:
+        holes += bore((x, fy1, z), (0, -1, 0))
     return trimesh.boolean.difference([m, tm(holes, 'adholes')], engine='manifold')
 
 def check(name, m):
