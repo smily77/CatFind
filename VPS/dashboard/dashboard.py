@@ -707,7 +707,10 @@ def ingest():
         if now_ms is None or ms is None:
             return now
         age = (int(now_ms) - int(ms)) & 0xFFFFFFFF   # millis()-Wrap-sicher
-        return now - age / 1000.0 if age <= 60000 else now
+        # bis 10 min: der Manager haelt Events bei Funkloch in einer Warteschlange zurueck
+        # und schiebt sie verspaetet nach - sie behalten ihre echte Zeit (frueher 60 s:
+        # aeltere wurden alle auf die Ankunftszeit gestempelt -> Schein-Tracks wie 84862)
+        return now - age / 1000.0 if age <= LATE_MAX_S * 1000 else now
     db_rows = []
     with _lock:
         for m in data.get("debug", []):
@@ -772,7 +775,17 @@ def ingest():
                 pose_rows.append((sid, pose["x"], pose["y"], pose["head"],
                                   pose["mir"], now))
         vis_rows = []
-        for e in data.get("events", []):
+        # kompaktes Format des Managers (seit 2026-12-11): "ev" = Zahlenreihen
+        # [sender,sensor,wx,wy,wv,x,y,group,ms,speed,vis]; altes "events" bleibt lesbar
+        evs = list(data.get("events", []))
+        for a in data.get("ev", []):
+            try:
+                evs.append({"sender": a[0], "sensor": a[1], "wx": a[2], "wy": a[3], "wv": a[4],
+                            "x": a[5], "y": a[6], "group": a[7], "ms": a[8], "speed": a[9],
+                            "vis": a[10] if len(a) > 10 else 0})
+            except (TypeError, IndexError):
+                continue
+        for e in evs:
             sid = int(e.get("sender", -1))
             _devices.setdefault(sid, {"t": now, "ip": 0})["t"] = now
             if e.get("vis"):                 # visitorObserved -> nur Tab Besucher
@@ -801,6 +814,12 @@ def ingest():
     if vis_rows:
         _visitor_store(vis_rows, now)
     dropped = int(data.get("dropped", 0) or 0)
+    # Vollstaendigkeitsgrenze fuer den Analysierer: ohne Rueckstand ist alles bis jetzt da;
+    # mit Rueckstand (Warteschlange FIFO) alles bis zum juengsten Event dieses Pakets.
+    if int(data.get("backlog", 0) or 0) > 0 and db_rows:
+        _gw_safe_t[0] = max(r[0] for r in db_rows)
+    elif not int(data.get("backlog", 0) or 0):
+        _gw_safe_t[0] = now - 0.5
     # HB-Zaehlung je Minute+Sender (Sensor-Spuren der Analyse-Zeitleiste, /hbstats).
     # Beim Minutenwechsel 0-Zeilen fuer ALLE Spur-Sensoren anlegen: so bleibt "Zeile
     # mit 0" (Manager pusht, Sensor schweigt -> rot) unterscheidbar von "keine Zeile"
@@ -1861,6 +1880,11 @@ def devreload():
 ANA_CHUNK    = 80000     # Events je Analyse-Häppchen (Backfill)
 ANA_SAFE_GAP = 8.0       # s Ruhe > track_gap+stitch_gap -> sichere Schnittstelle
 ANA_HOLD     = 12.0      # s: jüngste Daten zurückhalten, bis Tracks fertig sein können
+LATE_MAX_S   = 600.0     # s: so alt duerfen nachgereichte Manager-Events sein (ev_time)
+# Bis wohin sind alle Events vom Manager angekommen? (/ingest setzt es) - der Analysierer
+# wartet darauf, sonst laegen nachgereichte Events (Funkloch, Warteschlange) schon hinter
+# seiner Grenze und wuerden nie zu Tracks.
+_gw_safe_t = [None]
 ANA_STALL_S  = 21600     # Notbremse: ewig offener Track wird trotzdem festgeschrieben
 
 _ana_lock  = threading.Lock()
@@ -1919,6 +1943,8 @@ def _analyzer_step():
         else:
             done_t = float(done_t)
         hi = time.time() - ANA_HOLD
+        if _gw_safe_t[0] is not None:
+            hi = min(hi, max(_gw_safe_t[0], time.time() - LATE_MAX_S))
         rows = _db.execute(
             "SELECT t,sender,sensor,wx,wy,speed FROM events "
             "WHERE wv=1 AND t>? AND t<=? ORDER BY t LIMIT ?",

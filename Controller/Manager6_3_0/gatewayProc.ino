@@ -7,18 +7,28 @@
 
 #include <HTTPClient.h>
 
-#define GW_MAX_EVENTS 80        // Burst-Schutz: max. so viele catObserved pro Push
+// Events laufen ueber eine Warteschlange (Ring): pro Push hoechstens GW_EV_PER_POST,
+// der Rest folgt nach GW_BACKLOG_MS. So bleibt jedes Paket klein (~2,5 kB) und kommt
+// auch ueber das schwache Manager-WLAN durch. Frueher: 80 Events in EINEM Paket (~13 kB),
+// das bei schlechtem WLAN immer wieder in den Timeout lief, waehrend der volle Puffer
+// alle neuen Events verwarf (Vorfall 2026-12-11 19:11: Person auf dem Rasen = 0 Events).
+#define GW_EVQ        500       // Warteschlange (~18 kB RAM), reicht fuer ~30-60 s Funkloch bei Betrieb
+#define GW_EV_PER_POST 60
 #define GW_MAX_DEBUG   8
 #define GW_MAX_HB     18
 #define GW_FLUSH_MS  1500
+#define GW_BACKLOG_MS 250       // naechster Push, solange noch Events warten
+#define GW_HTTP_TIMEOUT_MS 2500 // kurz halten: waehrend des POST hoert der Manager den Bus nicht
 
 // ms = millis() beim Empfang: der VPS rechnet daraus ms-genaue Event-Zeiten
 // (die Push-Zeit allein wuerde alle Events eines Flushs auf denselben
 // Zeitstempel legen -- unbrauchbar fuer Geschwindigkeits-/Track-Analyse).
 struct GwEvent { uint8_t sender, sensor; int32_t wx, wy; uint8_t wv; int32_t x, y; uint8_t group;
                  uint32_t ms; int32_t speed; bool visitor; };   // visitor = visitorObserved (Tab Besucher)
-static GwEvent gwEvents[GW_MAX_EVENTS]; static int gwEventN = 0;
-static uint16_t gwDropped = 0;   // vom Burst-Schutz verworfene Events seit dem letzten Flush
+static GwEvent gwEvents[GW_EVQ]; static int gwEvHead = 0, gwEventN = 0;   // Ring: aeltestes bei gwEvHead
+static uint16_t gwDropped = 0;   // wegen voller Warteschlange verworfene Events seit dem letzten Push
+static bool gwLastOk = true;     // letzter Push zugestellt?
+#define gwEv(i) gwEvents[(gwEvHead + (i)) % GW_EVQ]   // Makro: Arduino-Prototypen kennen GwEvent noch nicht
 static String  gwDebug[GW_MAX_DEBUG];   static int gwDebugN = 0;
 struct GwHb { uint8_t sender, ip; uint16_t dz; };   // dz = Totzone (mm) aus radarHbPayload, 0 = keine
 static GwHb    gwHb[GW_MAX_HB];         static int gwHbN = 0;
@@ -133,8 +143,16 @@ static String jsonEsc(const String& s) {
 }
 
 void gwAddEvent(uint8_t sender, const posPayload& p, bool visitor) {
-  if (gwEventN >= GW_MAX_EVENTS) { if (gwDropped < 0xFFFF) gwDropped++; return; }
-  GwEvent& e = gwEvents[gwEventN++];
+  if (gwEventN >= GW_EVQ) {
+    // Voll: Veranda-Meldungen (visitor) opfern, Rasen-Meldungen behalten.
+    int vi = -1;
+    if (!visitor) for (int i = 0; i < gwEventN; i++) if (gwEv(i).visitor) { vi = i; break; }
+    if (gwDropped < 0xFFFF) gwDropped++;
+    if (vi < 0) return;                                   // kein Platz -> neues Event verwerfen
+    for (int i = vi; i < gwEventN - 1; i++) gwEv(i) = gwEv(i + 1);   // aeltestes visitor entfernen
+    gwEventN--;
+  }
+  GwEvent& e = gwEv(gwEventN++);
   e.sender = sender; e.sensor = p.sensor;
   e.wx = p.worldX; e.wy = p.worldY; e.wv = p.worldValid;
   e.x = p.x; e.y = p.y; e.group = device[sender].group;
@@ -321,8 +339,8 @@ void gwFetchMap(uint8_t mapType) {
 }
 
 void gwFlush() {
-  if (WiFi.status() != WL_CONNECTED) return;   // Puffer BEHALTEN - naechster Flush versucht es erneut
-                                               // (Ueberlauf faengt der Burst-Schutz/gwDropped ab)
+  if (WiFi.status() != WL_CONNECTED) { gwLastOk = false; return; }   // Puffer BEHALTEN, naechster Flush
+                                               // versucht es erneut (Ueberlauf: gwDropped)
   // Eigene Einstellungen des Managers stets aktuell mitfuehren (er sendet sich selbst kein
   // settingsReport per Multicast) -> so erscheint auch der Manager auf der VPS-Steuerseite.
   {
@@ -332,19 +350,20 @@ void gwFlush() {
     if (slot >= 0) { gwSet[slot].sup = mySettings.supported; gwSet[slot].val = mySettings.values; gwSet[slot].act = mySettings.actions; }
   }
   if (gwEventN == 0 && gwDebugN == 0 && gwHbN == 0 && gwEnvN == 0 && gwActN == 0 &&
-      !gwSettingsDirty && !gwPosesDirty && !gwRolesDirty) return;
+      !gwSettingsDirty && !gwPosesDirty && !gwRolesDirty) { gwLastOk = true; return; }
 
+  // Events kompakt als Zahlenreihe (VPS /ingest "ev"):
+  // [sender,sensor,wx,wy,wv,x,y,group,ms,speed,vis] - ~40 statt ~150 Byte je Event.
+  int nEv = gwEventN < GW_EV_PER_POST ? gwEventN : GW_EV_PER_POST;
   String body;
-  body.reserve(2048 + gwEventN * 160);
+  body.reserve(2048 + nEv * 48);
   body = "{\"now_ms\":" + String((uint32_t)millis())
-       + ",\"dropped\":" + String(gwDropped) + ",\"events\":[";
-  for (int i = 0; i < gwEventN; i++) {
-    GwEvent& e = gwEvents[i]; if (i) body += ',';
-    body += "{\"sender\":" + String(e.sender) + ",\"sensor\":" + String(e.sensor)
-          + ",\"wx\":" + String(e.wx) + ",\"wy\":" + String(e.wy) + ",\"wv\":" + String(e.wv)
-          + ",\"x\":" + String(e.x) + ",\"y\":" + String(e.y) + ",\"group\":" + String(e.group)
-          + ",\"ms\":" + String(e.ms) + ",\"speed\":" + String(e.speed)
-          + (e.visitor ? ",\"vis\":1}" : "}");
+       + ",\"dropped\":" + String(gwDropped) + ",\"backlog\":" + String(gwEventN - nEv) + ",\"ev\":[";
+  for (int i = 0; i < nEv; i++) {
+    GwEvent& e = gwEv(i); if (i) body += ',';
+    body += "[" + String(e.sender) + "," + String(e.sensor) + "," + String(e.wx) + "," + String(e.wy)
+          + "," + String(e.wv) + "," + String(e.x) + "," + String(e.y) + "," + String(e.group)
+          + "," + String(e.ms) + "," + String(e.speed) + "," + String(e.visitor ? 1 : 0) + "]";
   }
   body += "],\"debug\":[";
   for (int i = 0; i < gwDebugN; i++) { if (i) body += ','; body += "\"" + jsonEsc(gwDebug[i]) + "\""; }
@@ -404,17 +423,20 @@ void gwFlush() {
   int code = -1;
   if (http.begin(url)) {
     http.addHeader("Content-Type", "application/json");
-    http.setTimeout(4000);
+    http.setConnectTimeout(GW_HTTP_TIMEOUT_MS);
+    http.setTimeout(GW_HTTP_TIMEOUT_MS);
     code = http.POST(body);
     http.end();
   }
+  gwLastOk = code > 0;
   if (code <= 0) return;               // Verbindungsfehler: Puffer behalten, naechster Flush wiederholt
                                        // (jeder HTTP-Status, auch 4xx/5xx, gilt als zugestellt -
                                        // sonst wuerden Events bei VPS-Fehlern endlos dupliziert)
   gwSettingsDirty = false;
   gwPosesDirty = false;
   gwRolesDirty = false;
-  gwEventN = gwDebugN = gwHbN = gwEnvN = gwActN = 0; gwDropped = 0;
+  gwEvHead = (gwEvHead + nEv) % GW_EVQ; gwEventN -= nEv;      // gesendete Events aus der Warteschlange
+  gwDebugN = gwHbN = gwEnvN = gwActN = 0; gwDropped = 0;
 }
 
 // Ein vom VPS-Webinterface angefordertes Kommando auf den lokalen Bus geben. Der VPS ist
@@ -451,7 +473,8 @@ void gwPollCommands() {
   HTTPClient http;
   String url = "http://" + ipVPS.toString() + ":80/commands";
   if (!http.begin(url)) return;
-  http.setTimeout(3000);
+  http.setConnectTimeout(GW_HTTP_TIMEOUT_MS);
+  http.setTimeout(GW_HTTP_TIMEOUT_MS);
   int code = http.GET();
   if (code == 200) {
     String body = http.getString();
@@ -480,7 +503,15 @@ void gwPollCommands() {
 // die Welt-Posen der Geraete erfragen — die Antworten (poseReport) sammelt der
 // Manager via gwAddPose und pusht sie an den VPS.
 void gwTick() {
-  if (millis() - gwLastFlush >= GW_FLUSH_MS) { gwFlush(); gwPollCommands(); gwLastFlush = millis(); }
+  // Rueckstand: schnell nachschieben (nur wenn der letzte Push durchkam - sonst normaler
+  // Takt, damit der Manager bei Funkloch nicht dauernd im POST haengt und den Bus verpasst).
+  unsigned long iv = (gwEventN > 0 && gwLastOk) ? GW_BACKLOG_MS : GW_FLUSH_MS;
+  if (millis() - gwLastFlush >= iv) {
+    bool backlog = (iv == GW_BACKLOG_MS);
+    gwFlush();
+    if (gwLastOk && !backlog) gwPollCommands();   // Kommandos im normalen Takt, nicht bei Funkloch
+    gwLastFlush = millis();
+  }
   if ((gwLastPoseReq == 0 && millis() > 15000) ||
       (gwLastPoseReq != 0 && millis() - gwLastPoseReq >= GW_POSE_REQ_MS)) {
     broadcastMsg(poseRequest);
