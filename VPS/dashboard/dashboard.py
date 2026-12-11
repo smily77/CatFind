@@ -73,7 +73,7 @@ der Geräte per /ingest ("poses", aus poseReport). Daraus baut catmodel.
 build_coverage_geo die Abdeckungs-Sektoren — nach dem Versetzen eines Sensors
 stimmt der Bereich sofort wieder. Fallback ohne Posen: empirische Abdeckung.
 """
-import contextlib, math, os, re, time, json, base64, sqlite3, threading, hashlib, traceback, urllib.request, urllib.error, urllib.parse, zoneinfo
+import contextlib, math, os, re, sys, time, json, base64, sqlite3, threading, hashlib, traceback, urllib.request, urllib.error, urllib.parse, zoneinfo
 from datetime import datetime
 from collections import deque, OrderedDict
 from flask import Flask, request, jsonify, send_from_directory, Response
@@ -418,7 +418,38 @@ _cmd_queue = []                  # [(target, cmd, info)]  Webinterface -> Manage
 
 # ---------------------------------------------------------------- Persistenz (SQLite im Docker-Volume)
 
-_db_lock = threading.Lock()
+class _TimedLock:
+    """threading.Lock mit Diagnose (2026-12-11, Aufzeichnungsluecken): meldet im Log,
+    wer die DB-Sperre > SLOW_LOCK_S haelt und wer > SLOW_LOCK_S darauf wartet."""
+    def __init__(self):
+        self._l = threading.Lock()
+        self._holder = None
+        self._t = 0.0
+
+    def __enter__(self):
+        name = sys._getframe(1).f_code.co_name
+        t0 = time.time()
+        if not self._l.acquire(blocking=False):
+            holder = self._holder
+            self._l.acquire()
+            w = time.time() - t0
+            if w > SLOW_LOCK_S:
+                print("DIAG DB-Sperre: %s wartete %.2f s (Halter %s)" % (name, w, holder), flush=True)
+        self._holder, self._t = name, time.time()
+        return self
+
+    def __exit__(self, *exc):
+        d, name = time.time() - self._t, self._holder
+        self._holder = None
+        self._l.release()
+        if d > SLOW_LOCK_S:
+            print("DIAG DB-Sperre: %s hielt %.2f s" % (name, d), flush=True)
+        return False
+
+
+SLOW_LOCK_S = 0.5
+SLOW_REQ_S  = 1.0
+_db_lock = _TimedLock()
 _db = None
 # Lese-Verbindung je Thread (WAL: Leser blockieren den Schreiber nicht und
 # umgekehrt). Die schweren Analyse-Abfragen ueber die ganze Aufnahme dauern
@@ -543,6 +574,12 @@ def init_db():
         id INTEGER PRIMARY KEY AUTOINCREMENT, t_first REAL, t_fire REAL, t_end REAL,
         sender INT, x INT, y INT, sit_s REAL, fired INT, reason TEXT, data TEXT)""")
     _db.execute("CREATE INDEX IF NOT EXISTS idx_sit_t ON sit_events(t_first)")
+    # Diagnose Manager-Gateway (2026-12-11): je Push "diag" vom Manager, gespeichert
+    # 1x/min sowie jede Zeile mit Fehlschlaegen oder langsamem POST.
+    _db.execute("""CREATE TABLE IF NOT EXISTS gw_diag(
+        t REAL, rssi INT, fails INT, err INT, failms INT, maxfail INT, post INT,
+        poll INT, pollcode INT, disc INT, heap INT, q INT, up INT, len INT)""")
+    _db.execute("CREATE INDEX IF NOT EXISTS idx_gw_diag_t ON gw_diag(t)")
     _db.commit()
     for sid, t, temp, press in _db.execute(
             "SELECT sender,MAX(t),temp,press FROM env GROUP BY sender").fetchall():
@@ -675,6 +712,29 @@ class _PrefixMiddleware:
 
 
 app.wsgi_app = _PrefixMiddleware(app.wsgi_app, UI_PREFIX)
+
+
+class _TimingMiddleware:
+    """Diagnose: Anfragen > SLOW_REQ_S im Log (Pfad, Dauer, aktive Anfragen)."""
+    def __init__(self, wsgi_app):
+        self.wsgi_app = wsgi_app
+        self.active = 0
+
+    def __call__(self, environ, start_response):
+        t0 = time.time()
+        self.active += 1
+        try:
+            return self.wsgi_app(environ, start_response)
+        finally:
+            self.active -= 1
+            d = time.time() - t0
+            if d > SLOW_REQ_S:
+                print("DIAG langsam: %s %s %.2f s (parallel %d)" % (
+                    environ.get("REQUEST_METHOD"), environ.get("PATH_INFO"), d, self.active + 1),
+                    flush=True)
+
+
+app.wsgi_app = _TimingMiddleware(app.wsgi_app)
 
 
 @app.after_request
@@ -814,6 +874,19 @@ def ingest():
     if vis_rows:
         _visitor_store(vis_rows, now)
     dropped = int(data.get("dropped", 0) or 0)
+    dg = data.get("diag")
+    if isinstance(dg, dict):
+        try:
+            row = tuple(int(dg.get(k, 0) or 0) for k in
+                        ("rssi", "fails", "err", "failms", "maxfail", "post", "poll",
+                         "pollcode", "disc", "heap", "q", "up", "len"))
+            if row[1] or row[5] > 1000 or row[6] > 1000 or int(now // 60) != _gw_diag_min[0]:
+                _gw_diag_min[0] = int(now // 60)
+                with _db_lock:
+                    _db.execute("INSERT INTO gw_diag VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (now,) + row)
+                    _db.commit()
+        except (TypeError, ValueError):
+            pass
     # Vollstaendigkeitsgrenze fuer den Analysierer: ohne Rueckstand ist alles bis jetzt da;
     # mit Rueckstand (Warteschlange FIFO) alles bis zum juengsten Event dieses Pakets.
     if int(data.get("backlog", 0) or 0) > 0 and db_rows:
@@ -1885,6 +1958,7 @@ LATE_MAX_S   = 600.0     # s: so alt duerfen nachgereichte Manager-Events sein (
 # wartet darauf, sonst laegen nachgereichte Events (Funkloch, Warteschlange) schon hinter
 # seiner Grenze und wuerden nie zu Tracks.
 _gw_safe_t = [None]
+_gw_diag_min = [0]
 ANA_STALL_S  = 21600     # Notbremse: ewig offener Track wird trotzdem festgeschrieben
 
 _ana_lock  = threading.Lock()
@@ -2036,24 +2110,32 @@ def _analyzer_step():
 def _analyzer_loop():
     time.sleep(2.0)                    # Server erst fertig hochkommen lassen
     while True:
+        dur = []
+        t0 = time.time()
         try:
             more = _analyzer_step()
         except Exception as e:                                   # noqa: BLE001
             traceback.print_exc()
             _ana_state["err"] = str(e)
             more = False
+        dur.append(("analyse", time.time() - t0)); t0 = time.time()
         try:
             _person_mark()
         except Exception:                                        # noqa: BLE001
             traceback.print_exc()
+        dur.append(("person", time.time() - t0)); t0 = time.time()
         try:
             more = _incident_step() or more
         except Exception:                                        # noqa: BLE001
             traceback.print_exc()
+        dur.append(("kot", time.time() - t0)); t0 = time.time()
         try:
             more = _sit_step() or more
         except Exception:                                        # noqa: BLE001
             traceback.print_exc()
+        dur.append(("sitz", time.time() - t0))
+        if sum(d for _, d in dur) > SLOW_REQ_S:
+            print("DIAG Analysierer: " + ", ".join("%s %.2f s" % x for x in dur), flush=True)
         time.sleep(0.3 if more else 5.0)
 
 

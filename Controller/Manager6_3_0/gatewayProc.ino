@@ -28,6 +28,23 @@ struct GwEvent { uint8_t sender, sensor; int32_t wx, wy; uint8_t wv; int32_t x, 
 static GwEvent gwEvents[GW_EVQ]; static int gwEvHead = 0, gwEventN = 0;   // Ring: aeltestes bei gwEvHead
 static uint16_t gwDropped = 0;   // wegen voller Warteschlange verworfene Events seit dem letzten Push
 static bool gwLastOk = true;     // letzter Push zugestellt?
+// Diagnose (2026-12-11, Aufzeichnungsluecken): mit jedem Push an den VPS ("diag"),
+// dort Tabelle gw_diag. Fehlercodes = HTTPClient (<0), -100 = WLAN nicht verbunden.
+static uint16_t gwFailCnt = 0;          // fehlgeschlagene Pushes seit dem letzten erfolgreichen
+static int      gwLastErr = 0;          // Code des letzten Fehlschlags
+static unsigned long gwFirstFailMs = 0; // millis() des ersten Fehlschlags der Serie
+static uint32_t gwLastPostMs = 0;       // Dauer des letzten erfolgreichen POST
+static uint32_t gwMaxFailMs = 0;        // laengste Dauer eines fehlgeschlagenen POST der Serie
+static uint16_t gwDisc = 0;             // WLAN-Abbrueche seit Boot
+static bool     gwWifiWasUp = true;
+static uint32_t gwPollMs = 0;           // Dauer der letzten Kommando-Abfrage
+static int      gwPollCode = 0;
+static void gwNoteFail(int code, uint32_t ms) {
+  if (gwFailCnt == 0) gwFirstFailMs = millis();
+  if (gwFailCnt < 0xFFFF) gwFailCnt++;
+  gwLastErr = code;
+  if (ms > gwMaxFailMs) gwMaxFailMs = ms;
+}
 #define gwEv(i) gwEvents[(gwEvHead + (i)) % GW_EVQ]   // Makro: Arduino-Prototypen kennen GwEvent noch nicht
 static String  gwDebug[GW_MAX_DEBUG];   static int gwDebugN = 0;
 struct GwHb { uint8_t sender, ip; uint16_t dz; };   // dz = Totzone (mm) aus radarHbPayload, 0 = keine
@@ -339,7 +356,10 @@ void gwFetchMap(uint8_t mapType) {
 }
 
 void gwFlush() {
-  if (WiFi.status() != WL_CONNECTED) { gwLastOk = false; return; }   // Puffer BEHALTEN, naechster Flush
+  bool up = WiFi.status() == WL_CONNECTED;
+  if (gwWifiWasUp && !up && gwDisc < 0xFFFF) gwDisc++;
+  gwWifiWasUp = up;
+  if (!up) { gwLastOk = false; gwNoteFail(-100, 0); return; }   // Puffer BEHALTEN, naechster Flush
                                                // versucht es erneut (Ueberlauf: gwDropped)
   // Eigene Einstellungen des Managers stets aktuell mitfuehren (er sendet sich selbst kein
   // settingsReport per Multicast) -> so erscheint auch der Manager auf der VPS-Steuerseite.
@@ -416,9 +436,17 @@ void gwFlush() {
   body += "],\"maps\":[";
   body += "{\"type\":\"noshot\",\"version\":" + String(gwMapVer[mapNoShot]) + ",\"crc\":" + String(gwMapCrc[mapNoShot]) + "}";
   body += ",{\"type\":\"rasen\",\"version\":" + String(gwMapVer[mapRasen]) + ",\"crc\":" + String(gwMapCrc[mapRasen]) + "}";
-  body += "]}";
+  body += "]";
+  body += ",\"diag\":{\"rssi\":" + String(WiFi.RSSI()) + ",\"fails\":" + String(gwFailCnt)
+        + ",\"err\":" + String(gwLastErr) + ",\"failms\":" + String(gwFailCnt ? millis() - gwFirstFailMs : 0)
+        + ",\"maxfail\":" + String(gwMaxFailMs) + ",\"post\":" + String(gwLastPostMs)
+        + ",\"poll\":" + String(gwPollMs) + ",\"pollcode\":" + String(gwPollCode)
+        + ",\"disc\":" + String(gwDisc) + ",\"heap\":" + String(ESP.getFreeHeap())
+        + ",\"q\":" + String(gwEventN) + ",\"up\":" + String(millis() / 1000)
+        + ",\"len\":" + String(body.length()) + "}}";
 
   HTTPClient http;
+  unsigned long tPost = millis();
   String url = "http://" + ipVPS.toString() + ":80/ingest";
   int code = -1;
   if (http.begin(url)) {
@@ -428,14 +456,16 @@ void gwFlush() {
     code = http.POST(body);
     http.end();
   }
+  uint32_t dPost = millis() - tPost;
   gwLastOk = code > 0;
-  if (code <= 0) return;               // Verbindungsfehler: Puffer behalten, naechster Flush wiederholt
+  if (code <= 0) { gwNoteFail(code, dPost); return; }   // Verbindungsfehler: Puffer behalten, naechster Flush wiederholt
                                        // (jeder HTTP-Status, auch 4xx/5xx, gilt als zugestellt -
                                        // sonst wuerden Events bei VPS-Fehlern endlos dupliziert)
   gwSettingsDirty = false;
   gwPosesDirty = false;
   gwRolesDirty = false;
   gwEvHead = (gwEvHead + nEv) % GW_EVQ; gwEventN -= nEv;      // gesendete Events aus der Warteschlange
+  gwLastPostMs = dPost; gwFailCnt = 0; gwLastErr = 0; gwMaxFailMs = 0;
   gwDebugN = gwHbN = gwEnvN = gwActN = 0; gwDropped = 0;
 }
 
@@ -475,7 +505,9 @@ void gwPollCommands() {
   if (!http.begin(url)) return;
   http.setConnectTimeout(GW_HTTP_TIMEOUT_MS);
   http.setTimeout(GW_HTTP_TIMEOUT_MS);
+  unsigned long tPoll = millis();
   int code = http.GET();
+  gwPollMs = millis() - tPoll; gwPollCode = code;
   if (code == 200) {
     String body = http.getString();
     int start = 0;
