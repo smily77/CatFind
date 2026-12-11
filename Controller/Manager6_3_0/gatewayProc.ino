@@ -77,6 +77,8 @@ static bool   gwRolesDirty = false;
 // poseRequest-Broadcast nach (Geraete antworten generisch via handleCommonMsg).
 #define GW_MAX_POSES deviceCount
 #define GW_POSE_REQ_MS 300000UL          // alle 5 min nach Posen fragen
+#define GW_SET_REQ_MS  300000UL          // alle 5 min nach Einstellungen fragen (2026-12-11)
+static unsigned long gwLastSetReq = 0;
 struct GwPose { uint8_t sender, valid; int32_t x, y; float head; int8_t mir; bool used; };
 static GwPose gwPose[GW_MAX_POSES];
 static bool   gwPosesDirty = false;
@@ -553,5 +555,14 @@ void gwTick() {
       (gwLastPoseReq != 0 && millis() - gwLastPoseReq >= GW_POSE_REQ_MS)) {
     broadcastMsg(poseRequest);
     gwLastPoseReq = millis();
+  }
+  // Einstellungen: kurz nach dem Boot und dann alle 5 min alle Geraete fragen. Der Stand
+  // liegt beim Manager (gwSet) und VPS (_settings) nur im RAM - nach einem Neustart zeigten
+  // Steuerungs-/Besucher-Tab Geraete sonst als "offline", bis sie zufaellig etwas meldeten;
+  // verlorene settingsReports heilen sich so ebenfalls. Versatz zum poseRequest (15 s).
+  if ((gwLastSetReq == 0 && millis() > 25000) ||
+      (gwLastSetReq != 0 && millis() - gwLastSetReq >= GW_SET_REQ_MS)) {
+    broadcastMsg(settingsRequest);
+    gwLastSetReq = millis();
   }
 }
