@@ -44,11 +44,15 @@ ist der am Servo. Speisung 12 V ueber die wasserdichte Buchse **Switchcraft L712
   sie koennen nicht abbrechen. Die Schrauben liegen ausserhalb der Dichtung. Der Boden steht
   1,2 mm ueber (Tropfkante). Keine Kabeleinfuehrung mehr im Boden.
 - **Kopfadapter**: sitzt auf dem Alu-Horn (Oe20) des ST3020, 4x **M2,5 x 6** Zylinderkopf von oben
-  in die Horngewinde (r = 7 mm), Senkung Oe5. Loch Oe6,5 in der Mitte fuer die Hornschraube.
+  in die Horngewinde (r = 7 mm), Senkung Oe6 (Kopf ~5,5), Nabe darueber auf Oe23 verbreitert. Loch Oe6,5 in der Mitte fuer die Hornschraube.
   Die Oberseite ist ein exakter Ausschnitt des Template-Covers (Pogo-Schlitz und Nuten
   unveraendert), dort wird die Pogo-Leiste eingeklebt wie bei einem Kopf; darunter ist der
   Loetraum offen. Der Schirmrand reicht bis 4 mm ueber das Dach und deckt Kamin und
   Kabelroehrchen ab.
+- **Clip**: beidseitig das mittlere Stapelloch des Templates (7 mm unter der Oberseite, Oe4 4,9 tief
+  fuer Einsatz oder M3, dann Oe3 bis 9,3), Wandblock 1:1 aus dem Template-Cover. Der Kopf darueber
+  bestimmt den Clip: Standard-Kopf -> Template-Clip (18,1), R50-C -> `R50C_Clip_R50oben.stl` (26,1).
+  Der Block liegt 1,5 mm ueber dem Kabelroehrchen.
 - **Leitungen zur Kupplung**: vom Roehrchen um den Kamin herum zur Pogo-Leiste, genug Schlaufe
   fuer den Drehbereich lassen (weiche Silikonlitze).
 

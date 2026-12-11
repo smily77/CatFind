@@ -48,6 +48,9 @@ RIM_W    = 1.6
 FOOT     = (-20.75, 28.75, 4.32, 64.0)          # Cover-Fussabdruck (Template-Koordinaten)
 AX_T     = ((FOOT[0] + FOOT[1]) / 2, (FOOT[2] + FOOT[3]) / 2)   # Achse in Template-Koordinaten
 SLOT     = (-10.453, 18.453, 8.249, 16.454)     # Pogo-Schlitz im Template
+SCREW_HEAD_R = 3.0  # Senkung M2,5-Zylinderkopf (Kopf ~5,5 mm)
+CLIP_Y   = 34.92    # mittleres Stapelloch im Template (7 mm unter Oberkante, Oe4 4,9 tief + Oe3 bis 9,3)
+CLIP_BLOCKS = [(-20.8, -10.0), (18.5, 28.8)]    # Wandbloecke links/rechts, 1:1 aus dem Template-Cover
 
 def rr(x0, x1, y0, y1, r, z0, z1):
     f = RectangleRounded(x1 - x0, y1 - y0, r) if r > 0 else Rectangle(x1 - x0, y1 - y0)
@@ -145,13 +148,14 @@ def adapter_body():
     b += rr(fx0, fx1, fy0, fy1, 2.0, AD_PLATE - 0.01, zc(AD_RIM_Z)) \
        - rr(fx0 + RIM_W, fx1 - RIM_W, fy0 + RIM_W, fy1 - RIM_W, 0.6, AD_PLATE, zc(AD_RIM_Z) + 1)
     b += cyl(ax, ay, 10.0, AD_PLATE - 0.01, zc(HORN_TOP))                  # Nabe auf dem Horn
+    b += cyl(ax, ay, 11.5, AD_PLATE - 0.01, zc(CHIM_Z + 1.5))              # breiter ueber dem Kamin (Wand um die Senkungen)
     sx0, sx1, sy0, sy1 = SLOT
     b -= stadium(sx0 - 1, sx1 + 1, sy0 - 1, sy1 + 1, 1.0, zc(HORN_TOP))  # Loetraum unter dem Pogo
     b -= cyl(ax, ay, 3.25, -1, zc(HORN_TOP) + 1)                           # Zugang Hornschraube
     for a in (0, 90, 180, 270):
         hx, hy = ax + 7 * np.cos(np.radians(a)), ay + 7 * np.sin(np.radians(a))
         b -= cyl(hx, hy, 1.4, -1, zc(HORN_TOP) + 1)                        # M2,5 durch
-        b -= cyl(hx, hy, 2.5, -1, zc(HORN_TOP + 4.0))                      # Senkung Kopf, 4 mm Klemmlaenge
+        b -= cyl(hx, hy, SCREW_HEAD_R, -1, zc(HORN_TOP + 4.0))             # Senkung Kopf, 4 mm Klemmlaenge
     return b
 
 def tm(part, name):
@@ -163,6 +167,10 @@ def adapter():
     cover = trimesh.load(TEMPLATE)
     clip = trimesh.creation.box(bounds=[[-40, -10, -1], [50, 80, 3.5]])
     skin = trimesh.boolean.intersection([cover, clip], engine='manifold')
+    # Clip-Loch (mittleres Stapelloch) beidseitig: Wandblock exakt aus dem Template uebernehmen
+    for x0, x1 in CLIP_BLOCKS:
+        blk = trimesh.creation.box(bounds=[[x0, CLIP_Y - 4.5, -1], [x1, CLIP_Y + 4.5, 7 + 2 + 1.5]])
+        skin = trimesh.boolean.union([skin, trimesh.boolean.intersection([cover, blk], engine='manifold')], engine='manifold')
     body = tm(adapter_body(), 'adbody')
     m = trimesh.boolean.union([skin, body], engine='manifold')
     # Schraubenzugang durch die Haut (Hornschraube + 4x M2,5 Senkungen)
@@ -170,7 +178,7 @@ def adapter():
     holes = cyl(ax, ay, 3.25, -1, AD_PLATE + 0.5)
     for a in (0, 90, 180, 270):
         hx, hy = ax + 7 * np.cos(np.radians(a)), ay + 7 * np.sin(np.radians(a))
-        holes += cyl(hx, hy, 2.5, -1, AD_TOP - HORN_TOP - 4.0)
+        holes += cyl(hx, hy, SCREW_HEAD_R, -1, AD_TOP - HORN_TOP - 4.0)
     return trimesh.boolean.difference([m, tm(holes, 'adholes')], engine='manifold')
 
 def check(name, m):
