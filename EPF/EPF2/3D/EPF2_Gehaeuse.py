@@ -106,7 +106,9 @@ def housing():
     # Servotasche + Schacht bis z 0, ueber Erhoehung und Schacht bis Z_HI
     p -= rr(cx0, cx1, cy0, cy1, R_IN, Z_TR - A_BORE - 0.01, 0)
     hi = rr(cx0, cx1, cy0, cy1, R_IN, -0.01, Z_HI)
-    hi -= rr(cx0 - 1, SX + CLR, HI_Y, cy1 + 1, 0, -1, Z_HI + 1)
+    # Hornende (y > HI_Y) bleibt auf ganzer Breite bis zur +x-Aussenwand auf z 0: der duenne Dachboden
+    # liegt so beidseitig auf (Bruecke), statt zum Schacht hin frei auszukragen.
+    hi -= rr(cx0 - 1, cx1 + 1, HI_Y, cy1 + 1, 0, -1, Z_HI + 1)
     # Grenze folgt der Flanke der Erhoehung (r 10,8 + z/3,9) mit HI_GAP Luft -> Ring unten 0,6, oben 1,3 dick
     hi -= Pos(0, 0, -0.5) * Cone(HI_R - 0.5 / 3.9, HI_R + (Z_HI + 0.5) / 3.9, Z_HI + 1.0,
                                  align=(Align.CENTER, Align.CENTER, Align.MIN))
