@@ -53,7 +53,8 @@ Z_CAB     = -31.0                                       # Kabelweg am Hornende d
 # oben (wie EPF3: Dach z 0..1,5)
 ROOF      = 1.5
 COLLAR_R  = 8.3     # Loch im Dach fuer den Bund (r 7,5 bis z 1,5, r 5 bis z 2,6)
-HORN_BOT, HORN_TOP, HUB_R = 3.0, 7.5, 10.0
+HORN_BOT, HORN_TOP, HUB_R = 2.6, 7.1, 10.0              # Horn sitzt auf dem Bund (z 2,6); sitzt es hoeher,
+                                                        # wird nur der Abstand Schirmrand/Dach groesser
 CHIM_RI, CHIM_RO, CHIM_Z = 10.8, 12.2, HORN_TOP + 1.5
 AD_RIM_Z  = ROOF + 2.5
 AD_TOP    = CHIM_Z + 0.5 + 3.5 + v1.AD_PLATE
@@ -230,6 +231,9 @@ if __name__ == '__main__':
     d = gp / np.pi
     print('Nutgrund-Umfang %.1f mm (Oe %.1f) -> O-Ring 53 x 2 Dehnung %.1f %%' % (gp, d, (gp / (53 * np.pi) - 1) * 100))
     print('Wand Glocke: y %.2f, +x %.2f, -x %.2f' % (BY0 - oy0, ox1 - BX1, BX0 - ox0))
+    zk = CHIM_Z + 0.5
+    print('Adapter: Wand um Hornschrauben-Senkung unten %.2f mm; Horn 0,4 hoeher -> Schirmrand %.1f ueber Dach' %
+          (HUB_R + max(0, HORN_TOP + v1.CLAMP - zk) - 10.0, AD_RIM_Z + 0.4 - ROOF))
     print('Befestigung z %.1f / %.1f (Rand %.2f), Bohrung ab %.1f' %
           (MOUNT_Z - 15, MOUNT_Z + 15, MOUNT_Z - 15 - v1.INSERT_D / 2, Z_TR - A_BORE))
     servo_check((('Gehaeuse', H), ('Stopfen', P)))

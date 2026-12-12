@@ -51,7 +51,8 @@ R_OUT     = 2.0
 Z_HI      = 2.9     # Innenraum ueber Erhoehung (2,6) und Schacht
 ROOF_TOP  = 4.4     # Dachoberseite (1,5 ueber Z_HI)
 FLOOR_TOP = 1.5     # Napfboden auf dem Hornende (Horn-Scheibe ab 2,2 -> 0,7 Luft)
-HI_Y, HI_R = -5.0, 10.75                                # Erhoehung: y < -5 (Rand ab -5,5) und r > 10,75
+HI_Y, HI_R = -5.0, 10.6                                 # Erhoehung: y < -5 (Rand ab -5,5) und r > 10,6 + z/3,9
+                                                        # (Flanke ST3215: r 10,8 bei z 0, 4:1 steil)
 WELL_R    = 10.0    # Napf/Kamin innen (Horn r 9,6, Nabe r 9,6 -> 0,4 Luft)
 HUB_HOLE  = 5.8     # Loch fuer die Hornnabe Oe10,6
 CHIM_RO, CHIM_Z = 11.4, 10.9
@@ -85,6 +86,7 @@ HORN_TOP  = 4.7
 AD_RIM_Z  = ROOF_TOP + 2.5
 AD_TOP    = CHIM_Z + 0.5 + 3.5 + v1.AD_PLATE
 HUB_R     = 9.6
+CLAMP     = 8.0     # Senkung erst im Kegel (Nabe Oe19,2 waere sonst seitlich offen) -> Hornschrauben M3 x 10
 
 def rrect(x0, x1, y0, y1, r, z):
     return Pos((x0 + x1) / 2, (y0 + y1) / 2, z) * RectangleRounded(x1 - x0, y1 - y0, r)
@@ -105,7 +107,9 @@ def housing():
     p -= rr(cx0, cx1, cy0, cy1, R_IN, Z_TR - A_BORE - 0.01, 0)
     hi = rr(cx0, cx1, cy0, cy1, R_IN, -0.01, Z_HI)
     hi -= rr(cx0 - 1, SX + CLR, HI_Y, cy1 + 1, 0, -1, Z_HI + 1)
-    hi -= cyl(0, 0, HI_R, -1, Z_HI + 1)
+    # Grenze folgt der Flanke der Erhoehung (r 10,8 + z/3,9) mit HI_GAP Luft -> Ring unten 0,6, oben 1,3 dick
+    hi -= Pos(0, 0, -0.5) * Cone(HI_R - 0.5 / 3.9, HI_R + (Z_HI + 0.5) / 3.9, Z_HI + 1.0,
+                                 align=(Align.CENTER, Align.CENTER, Align.MIN))
     p -= hi
     # Bohrung fuer den Stopfen, 45-Grad-Uebergang, Einfuehrfase
     p -= rr(*BORE, R_BORE, Z_SKIRT - 1, Z_TR - A_BORE)
@@ -166,7 +170,7 @@ def plug():
 
 # ---------------------------------------------------------------- Kopfadapter
 def adapter():
-    for k in ('HORN_TOP', 'AD_RIM_Z', 'AD_TOP', 'HUB_R', 'CHIM_Z'):
+    for k in ('HORN_TOP', 'AD_RIM_Z', 'AD_TOP', 'HUB_R', 'CHIM_Z', 'CLAMP'):
         setattr(v1, k, globals()[k])
     return v1.adapter()
 
@@ -234,7 +238,10 @@ if __name__ == '__main__':
     print('Nutgrund-Umfang %.1f mm -> O-Ring 50 x 2 (Umfang %.1f) Dehnung %.1f %%' %
           (gp, 50 * np.pi, (gp / (50 * np.pi) - 1) * 100))
     print('Wand Glocke: y %.2f, +x %.2f, -x %.2f; -y oberhalb Z_TR %.2f' % (BY0 - oy0, ox1 - BX1, BX0 - ox0, cy0 - oy0))
-    print('Napfwand zur Erhoehung: %.2f mm' % (HI_R - WELL_R))
+    print('Napfwand zur Erhoehung: z 1,5 %.2f mm, z %.1f %.2f mm' % (HI_R + 1.5 / 3.9 - WELL_R, Z_HI, HI_R + Z_HI / 3.9 - WELL_R))
+    zk = CHIM_Z + 0.5
+    print('Adapter: Wand um Hornschrauben-Senkung unten %.2f mm (Nabe r %.2f bei z %.1f)' %
+          (HUB_R + max(0, HORN_TOP + CLAMP - zk) - 10.0, HUB_R + max(0, HORN_TOP + CLAMP - zk), HORN_TOP + CLAMP))
     print('Buchse z %.2f..%.2f, Innenraum bis %.1f; Raum unter Buchse bis Z_TR: %.1f' %
           (JACK_Z - v1.JACK_FLANGE_R, JACK_Z + v1.JACK_FLANGE_R, Z_HI, JACK_Z - v1.JACK_FLANGE_R - Z_TR))
     print('Befestigung z %.1f / %.1f, Bohrung ab %.1f' % (MOUNT_Z - 15, MOUNT_Z + 15, Z_TR - A_BORE))

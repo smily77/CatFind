@@ -33,8 +33,8 @@ Gehaeuse und Stopfen gegeneinander: keine Ueberschneidung, Servo geht mit 0,49 m
   Darum ist das **Dach gestuft**: auf dem Hornende liegt das Servo am Dach an (z 0, fester Anschlag
   wie bisher), darueber ein Napf r 10,0 fuer Horn und Adapter-Nabe (Boden z 0..1,5, Loch Oe11,6 fuer
   die Hornnabe). Ueber der Erhoehung und dem Schacht ist der Innenraum bis z 2,9 hoch, die
-  Dachoberseite liegt ueberall auf z 4,4. Zwischen Napf und Erhoehung bleibt eine Wand von 0,75 mm
-  (Ring, 1,4 mm hoch, oben ins Dach eingebunden).
+  Dachoberseite liegt ueberall auf z 4,4. Die Grenze zur Erhoehung folgt deren steiler Flanke
+  (r 10,8 + z/3,9) mit 0,2 mm Luft; der Ring zwischen Napf und Erhoehung ist dadurch 0,98..1,34 mm dick.
 - **Unterseite**: tiefster Punkt ist die Erhoehung hinter den Steckerbuchsen (z -32,4) und der Zapfen
   (Oe6 bis z -33,1). Der Stopfen liegt 0,3 unter der Erhoehung; um den Zapfen ein Sockel r 8,5 mit
   Tasche fuer Ring und Zapfen. **Kein Federring**: 4 Andruecknoppen (Kegel Oe3 -> Oe1,2, r 6,5) auf dem
@@ -45,13 +45,14 @@ Gehaeuse und Stopfen gegeneinander: keine Ueberschneidung, Servo geht mit 0,49 m
   2,7 breit), Nutgrund-Umfang 158,9 mm -> 1,1 % gedehnt.
 - **Kopfadapter**: wie EPF3, Nabe Oe19,2 (Horn ST3215) statt 20, Napf/Kamin innen r 10,0 (0,4 Luft).
   Schirmrand, Kamin und Kabelroehrchen haben zum Dach dieselben Abstaende wie beim EPF3, darum
-  Adapteroberseite z 28,4. Die Hornloecher sind im STEP Oe2,5 (M3-Gewinde): Schrauben **M3 x 6**
-  (4 mm Klemmlaenge im Adapter + 2,5 Horn). M3 x 8 wuerde unter dem Horn auf den Napfboden stossen.
+  Adapteroberseite z 28,4. Die Hornloecher sind im STEP Oe2,5 (M3-Gewinde). Die Senkungen der
+  Hornschrauben liegen 8 mm ueber dem Horn (im Kegel; mit 4 mm wie beim EPF3 waeren sie seitlich aus
+  der duennen Nabe ausgebrochen): Schrauben **M3 x 10** (8 Klemmlaenge + 2 im Horn, Horn 2,5 dick).
 
 ## Teileliste
 - O-Ring 50 x 2 (NBR 70 oder Silikon)
 - 4x M3 x 8 Senkkopf (waagrecht, Kernloch Oe2,6 im Stopfen, -x-Seite 3,4 tief versenkt)
-- 4x M3 x 6 Zylinderkopf (Kopfadapter aufs Horn)
+- 4x M3 x 10 Zylinderkopf (Kopfadapter aufs Horn)
 - Einsaetze M3 x 3 x 4,6: 4x Befestigung -x, 3x unten im Stopfen (Abziehen/Befestigen, eins in
   der Gehaeusemitte)
 
@@ -64,4 +65,4 @@ Gehaeuse und Stopfen gegeneinander: keine Ueberschneidung, Servo geht mit 0,49 m
 ## Zu pruefen
 - Zuerst `EPF2_Probe_Glockenrand.stl` + Stopfen drucken (O-Ring 50 x 2 Sitz, Schrauben).
 - Platz fuer Stamp + DC-DC im Schacht: unter der Buchse 18 mm Hoehe, am +y-Ende volle Hoehe 35 mm.
-- Napfwand 0,75 mm zwischen Napf und Servo-Erhoehung druckt sauber (2 Perimeter).
+- Kopfadapter dreht frei: min. 0,4 mm Luft (Nabe im Napf), geprueft ueber 360 Grad.

@@ -42,6 +42,7 @@ GROOVE_W, GROOVE_D = 2.2, 1.5                   # Nut fuer 2-mm-Silikonschnur (2
 TONGUE_H, TONGUE_W, TONGUE_CLR = 3.0, 1.6, 0.25
 HORN_TOP = 6.5
 HUB_R    = 10.0     # Nabe des Kopfadapters auf dem Horn (EPF2 ueberschreibt)
+CLAMP    = 4.0      # Klemmlaenge Hornschrauben im Adapter (EPF2 ueberschreibt)
 AD_TOP   = 25.5     # Oberseite Kopfadapter (Welt)
 AD_PLATE = 13.5     # Dicke Adapterplatte, massiv: Loecher seitlich/vorne liegen ganz drin;
                     # Unterseite z 12 -> darunter Kabelschlaufe Roehrchen -> Pogo
@@ -164,7 +165,7 @@ def adapter_body():
     for a in (0, 90, 180, 270):
         hx, hy = ax + 7 * np.cos(np.radians(a)), ay + 7 * np.sin(np.radians(a))
         b -= cyl(hx, hy, 1.7, -1, zc(HORN_TOP) + 1)                        # M3 durch (Oe3,4)
-        b -= cyl(hx, hy, SCREW_HEAD_R, -1, zc(HORN_TOP + 4.0))             # Senkung Kopf, 4 mm Klemmlaenge
+        b -= cyl(hx, hy, SCREW_HEAD_R, -1, zc(HORN_TOP + CLAMP))           # Senkung Kopf, Klemmlaenge CLAMP
     return b
 
 def tm(part, name):
@@ -183,7 +184,7 @@ def adapter():
     holes = cyl(ax, ay, 3.25, -1, AD_PLATE + 0.5)
     for a in (0, 90, 180, 270):
         hx, hy = ax + 7 * np.cos(np.radians(a)), ay + 7 * np.sin(np.radians(a))
-        holes += cyl(hx, hy, SCREW_HEAD_R, -1, AD_TOP - HORN_TOP - 4.0)
+        holes += cyl(hx, hy, SCREW_HEAD_R, -1, AD_TOP - HORN_TOP - CLAMP)
     fx0, fx1, fy0, fy1 = FOOT
     def bore(p, d):     # Stufenloch von der Aussenflaeche p in Richtung d
         p, d = Vector(*p), Vector(*d)

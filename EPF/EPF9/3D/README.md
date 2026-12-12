@@ -31,15 +31,16 @@ geht mit 0,89 mm Luft durch die Bohrung.
 
 ## Masse
 - Grundflaeche **45,8 x 62,2 mm** (Servo mit Laschen 55 lang, dazu Kabelbogen am Hornende).
-- Gehaeuse z -50,2..1,5 (Dach), Kamin bis 9,0, Kopfadapter bis 26,5: gesamt **76,7 mm**.
+- Gehaeuse z -50,2..1,5 (Dach), Kamin bis 8,6, Kopfadapter bis 26,1: gesamt **76,3 mm**.
 - DS-H008: Koerper 40 x 20, Boden z -38,6 flach, Oberseite z 0, Bund um die Achse r 7,5 bis z 1,5 und
   r 5 bis z 2,6, Verzahnung 25T bis z 6,6. Dach liegt auf der Oberseite (z 0), Loch Oe16,6 fuer den Bund.
 - Schacht +x 16,3 breit, Buchse L712AS in der -y-Wand (x 18,35, z -9), Ablage Stamp darunter wie EPF3.
 - Befestigung -x: 4 Einsaetze M3 im Quadrat 30, Mitte y -10,0, z -21,5.
 
 ## Annahmen, bitte pruefen
-- **Horn**: rundes Alu-Horn 25T wie beim EPF3 (Oe20, 4,5 dick, 4x M3 auf r 7), Unterseite z 3,0
-  (0,4 ueber dem Bund). Der Kopfadapter ist dafuer gebaut. Ein anderes Horn -> `HORN_*` im Skript anpassen.
+- **Horn** (vom User bestaetigt): rundes Alu-Horn 25T wie beim EPF3 (Oe20, 4,5 dick, 4x M3 auf r 7).
+  Angenommen: sitzt auf dem Bund (Unterseite z 2,6, Oberseite 7,1). Sitzt es hoeher, wird nur der Abstand
+  Schirmrand-Dach groesser (Kamin bis 8,6, Adapter bis 26,1). Adapter dreht frei, min. 0,8 mm Luft.
 - **Kabel**: Tuelle samt Bogen bleibt innerhalb y +17,5 (Laschenende), Kabel geht von dort seitlich in
   den Schacht; unterhalb z -31 bleibt am Hornende alles frei.
 
