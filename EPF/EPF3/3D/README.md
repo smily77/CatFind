@@ -92,10 +92,12 @@ Stand 2026-12-12. Kopfadapter, Kamin, Kabelroehrchen, Buchse, Schacht und Befest
   Rev. b (2026-12-12): Nut 0,5 mm tiefer, weil der Probedruck sehr streng ging. Nominal ist der
   Nutgrund jetzt 2,05 unter der Bohrung (keine Pressung auf dem Papier); die reale Pressung kommt
   aus der Drucktoleranz (Bohrung druckt kleiner, Stopfen groesser).
-- **Schrauben ausserhalb der Dichtung**: 3x **M3 x 8 Senkkopf** waagrecht durch die Glockenwand
-  (Mitte +x und je eine an den y-Enden bei x = 12), 4,4 mm **unter** dem O-Ring, in Gewindeeinsaetze
-  Kernloecher **Oe3,0** im Stopfen (6,5 tief), M3 direkt eingeschraubt, keine Einsaetze (Rev. b). Sie halten den Stopfen und stuetzen die duennen
-  Waende in der Mitte gegen den O-Ring-Druck. Die -x-Seite (Halterung) hat keine Schraube.
+- **Schrauben ausserhalb der Dichtung**: 4x **M3 x 8 Senkkopf** waagrecht durch die Glockenwand
+  (je eine von jeder Seite: Mitte +x und -x bei y = -10, y-Enden bei x = 12; die -x-Schraube ist in der
+  5,8 dicken Wand 3,4 tief versenkt (Oe6,8), damit auch dort M3 x 8 reicht und nichts uebersteht), 4,4 mm **unter** dem O-Ring, in Gewindeeinsaetze
+  Kernloecher **Oe2,6** im Stopfen (6,5 tief), M3 direkt eingeschraubt, keine Einsaetze (Rev. b Oe3,0
+  drehte nach einmal Eindrehen durch -> Rev. c Oe2,6). Sie halten den Stopfen und stuetzen die duennen
+  Waende in der Mitte gegen den O-Ring-Druck.
 - **Servo**: wird von unten in die Tasche geschoben und liegt oben flach am Dach an (wie bisher). Von unten
   drueckt ein **O-Ring 8 x 2 als Federring** auf den Absatz um den Zapfen (z -41,5), genau unter der
   Abtriebsachse, Auflage im Stopfen z -43,0 -> 25 % zusammengedrueckt (Toleranz +/-0,2 -> 15..35 %).
@@ -111,12 +113,12 @@ Stand 2026-12-12. Kopfadapter, Kamin, Kabelroehrchen, Buchse, Schacht und Befest
 - Wand: y-Enden 2,4 (oberhalb z -40 3,3; Buchse innen auf 2,0 plangesenkt), +x 2,4, -x 5,8 in der Bohrung.
 - Stopfen: 0,15 mm Luft je Seite, z -50,2..-40,3 (0,3 unter dem Servo), Nut 2,7 breit z -44,3..-41,6,
   Nutgrund 2,05 unter der Bohrung (Rev. b, vorher 1,55). Oben 1-mm-Fase. Unten 3 blinde Loecher Oe4,1
-  5 tief (Einsatz M3): (18/-22), (18/2) und Mitte der Bodenplatte (7,7/-10). Zum Herausziehen bzw. Befestigen.
+  5 tief (Einsatz M3): (18/-22), (18/2) und Mitte des ganzen Gehaeuses (6,0/-10, Rev. c). Zum Herausziehen bzw. Befestigen.
 
 ## Montage
 1. Buchse, Stamp, DC-DC wie Rev. 3. Servo von unten bis ans Dach schieben, Leitungen durchs Roehrchen.
 2. O-Ring 8 x 2 in die Tasche des Stopfens legen, O-Ring 44 x 2 (gefettet) in die Nut.
-3. Stopfen gerade von unten einschieben (Einfuehrfase 1 mm), bis die Loecher fluchten, 3 Schrauben rein.
+3. Stopfen gerade von unten einschieben (Einfuehrfase 1 mm), bis die Loecher fluchten, 4 Schrauben rein.
 
 ## Zu pruefen am Probe-Ring
 - Stopfen geht mit O-Ring mit maessiger Kraft rein und sitzt dicht (Pressung haengt an der XY-Masshaltigkeit:

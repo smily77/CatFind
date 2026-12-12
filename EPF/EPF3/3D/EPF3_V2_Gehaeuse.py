@@ -10,7 +10,7 @@
 #  - Der Boden ist ein Stopfen, der von unten in die Glocke geschoben wird. Gedichtet wird
 #    RADIAL mit einem geschlossenen O-Ring 44 x 2 am Stopfenumfang: die Pressung ergibt sich
 #    allein aus Bohrung und Nut, nicht aus Schraubenkraft. Die Dichtung traegt nichts.
-#  - 3 Senkschrauben M3 waagrecht durch die Glockenwand UNTER dem O-Ring in Einsaetze im
+#  - 4 Senkschrauben M3 waagrecht durch die Glockenwand UNTER dem O-Ring in Einsaetze im
 #    Stopfen: ausserhalb der Dichtung, halten den Stopfen und stuetzen die Wand in der Mitte.
 #  - Servo: liegt oben flach am Dach (fester Anschlag) und in der Tasche wie bisher. Von unten
 #    drueckt ein O-Ring 8 x 2 als Feder auf den Absatz um den Zapfen (direkt unter der Achse).
@@ -46,11 +46,12 @@ GLAND, G_W, G_TOP = 2.05, 2.7, -41.6
 SPR_Z     = -43.0   # Auflage im Stopfen -> 2,0 auf 1,5 gedrueckt (25 %)
 # Senkschrauben M3 x 8 waagrecht, direkt in Kernloecher Oe 3,0 im Stopfen (keine Einsaetze)
 Z_SCR     = -47.2
-SCREWS    = [((ox1, -10.0), (-1, 0)), ((12.0, oy0), (0, 1)), ((12.0, oy1), (0, -1))]
-SCR_D, INS_L = 3.0, 6.5
+SCREWS    = [((ox1, -10.0), (-1, 0)), ((12.0, oy0), (0, 1)), ((12.0, oy1), (0, -1)),
+             ((ox0, -10.0), (1, 0))]       # Rev. c: auch von -x (Wand 5,8 -> Kopf 3,4 versenkt)
+SCR_D, INS_L = 2.6, 6.5       # Rev. c: Oe3,0 drehte nach einmal Eindrehen durch
 INS_D     = 4.1                                         # Einsatz M3 x 3 x 4,6 (nur Abziehloecher)
 PULL      = [(18.0, -22.0), (18.0, 2.0),                # Abziehloecher unten (Einsatz M3, blind)
-             ((v1.cx0 - A_BORE + v1.cx1) / 2, (v1.cy0 + v1.cy1) / 2)]   # + Mitte der Bodenplatte
+             ((ox0 + ox1) / 2, (oy0 + oy1) / 2)]       # + Mitte des ganzen Gehaeuses (Rev. c)
 
 def rrect(x0, x1, y0, y1, r, z):
     return Pos((x0 + x1) / 2, (y0 + y1) / 2, z) * RectangleRounded(x1 - x0, y1 - y0, r)
@@ -94,11 +95,13 @@ def housing():
     p -= cyl(0, 0, 6.9, -1, v1.ROOF + 1)
     p += cyl(*v1.CABLE_C, v1.CABLE_TO, v1.ROOF - 0.01, v1.CABLE_Z)
     p -= cyl(*v1.CABLE_C, v1.CABLE_R, -1, v1.CABLE_Z + 1)
-    # 3 Senkschrauben M3 (90 Grad) waagrecht durch die Glockenwand
+    # 4 Senkschrauben M3 (90 Grad) waagrecht durch die Glockenwand
     for (x, y), (dx, dy) in SCREWS:
+        rec = (BX0 - ox0 - T_WALL) if dx > 0 else 0.0      # dicke -x-Wand: Kopf versenkt, M3 x 8 bleibt
         pl = Plane(origin=(x - dx * 0.01, y - dy * 0.01, Z_SCR), z_dir=(dx, dy, 0))
-        p -= Solid.make_cylinder(1.7, 8, pl)
-        p -= Solid.make_cone(3.25, 1.7, 1.56, pl)
+        p -= Solid.make_cylinder(1.7, 8 + rec, pl)
+        if rec: p -= Solid.make_cylinder(3.4, rec + 0.01, pl)
+        p -= Solid.make_cone(3.25, 1.7, 1.56, Plane(origin=(x + dx * (rec - 0.01), y + dy * (rec - 0.01), Z_SCR), z_dir=(dx, dy, 0)))
     return p
 
 # ---------------------------------------------------------------- Stopfen (Boden)
