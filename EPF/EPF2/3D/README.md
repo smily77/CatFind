@@ -1,0 +1,62 @@
+# EPF2 Drehturm — Gehaeuse fuer Feetech ST3215
+
+Gleiches Prinzip wie EPF3 Variante 2 Rev. c (`../../EPF3/3D/`, Glocke + Stopfen mit radialem
+O-Ring), angepasst auf das ST3215 (Waveshare-STEP `ST3215-3D.zip`, Zeichnung `ST3215-2D.zip`).
+Skript: `EPF2_Gehaeuse.py` (importiert Hilfsfunktionen und Kopfadapter aus dem EPF3-Skript).
+
+    uv run --python 3.12 --with build123d --with trimesh --with manifold3d --with shapely EPF2_Gehaeuse.py
+
+Mit `ST3215_DIR` (Servo-Teile w0..w7.stl in Weltkoordinaten) prueft das Skript Servo, Horn,
+Gehaeuse und Stopfen gegeneinander: keine Ueberschneidung, Servo geht mit 0,49 mm Luft durch die Bohrung.
+
+| Datei | Teil | Druck |
+|---|---|---|
+| `EPF2_Gehaeuse.stl` | Glocke mit Dach, Kamin, Schacht, Buchse, Befestigung -x | offen nach unten |
+| `EPF2_Boden.stl` | Stopfen mit O-Ring-Nut und Sockel fuer den Federring | Unterseite aufs Bett |
+| `EPF2_Kopfadapter.stl` | Kopfadapter (Template-Cover-Oberseite) | Oberseite aufs Bett |
+| `EPF2_Probe_Glockenrand.stl` | nur der Glockenrand unterhalb z -30,8, zum Testen des O-Ring-Sitzes | offen nach unten |
+
+## Masse
+- Grundflaeche **50,5 x 52,2 mm** (EPF3 V2: 46,0 x 47,2; das ST3215 ist 4,5 breiter und 5 laenger).
+- Hoehe Gehaeuse z -44,0..4,4 (Dach), Kamin bis 10,9, Kopfadapter bis 28,4: gesamt **72,4 mm**
+  (EPF3 V2: 77,1), weil das ST3215 niedriger ist.
+- Elektronikschacht +x 16,3 breit wie EPF3, Buchse L712AS in der -y-Wand oben (x 20,7, z -6,1).
+- Befestigung -x: 4 Einsaetze M3 im Quadrat 30, Mitte y -12,5, z -15.
+
+## Was anders ist als beim EPF3
+- **Oberseite ST3215 nicht flach**: am Hornende z 0, ab r 10,8 um die Achse (und am Rand ab y -5,5)
+  eine Erhoehung bis z 2,6. Horn: Nabe Oe10,6 z 0,2..2,2, Scheibe Oe19,2 z 2,2..4,7.
+  Darum ist das **Dach gestuft**: auf dem Hornende liegt das Servo am Dach an (z 0, fester Anschlag
+  wie bisher), darueber ein Napf r 10,0 fuer Horn und Adapter-Nabe (Boden z 0..1,5, Loch Oe11,6 fuer
+  die Hornnabe). Ueber der Erhoehung und dem Schacht ist der Innenraum bis z 2,9 hoch, die
+  Dachoberseite liegt ueberall auf z 4,4. Zwischen Napf und Erhoehung bleibt eine Wand von 0,75 mm
+  (Ring, 1,4 mm hoch, oben ins Dach eingebunden).
+- **Unterseite**: tiefster Punkt ist die Erhoehung hinter den Steckerbuchsen (z -32,4) und der Zapfen
+  (Oe6 bis z -33,1). Der Stopfen liegt 0,3 unter der Erhoehung; um den Zapfen ein Sockel r 8,5 mit
+  Tasche fuer den **Federring O-Ring 8 x 2** (drueckt auf den Ring um den Zapfen, 25 %).
+  Unter den Buchsen (eingesenkt z -27,5) bleiben bis zum Stopfen 2,2..9,4 mm fuer Stecker und
+  Kabel; die Kabel gehen seitlich (+x) in den Schacht.
+- **O-Ring 50 x 2** statt 44 x 2 (groessere Bohrung). Nut wie EPF3 Rev. b (2,05 unter der Bohrung,
+  2,7 breit), Nutgrund-Umfang 158,9 mm -> 1,1 % gedehnt.
+- **Kopfadapter**: wie EPF3, Nabe Oe19,2 (Horn ST3215) statt 20, Napf/Kamin innen r 10,0 (0,4 Luft).
+  Schirmrand, Kamin und Kabelroehrchen haben zum Dach dieselben Abstaende wie beim EPF3, darum
+  Adapteroberseite z 28,4. Die Hornloecher sind im STEP Oe2,5 (M3-Gewinde): Schrauben **M3 x 6**
+  (4 mm Klemmlaenge im Adapter + 2,5 Horn). M3 x 8 wuerde unter dem Horn auf den Napfboden stossen.
+
+## Teileliste
+- O-Ring 50 x 2 (NBR 70 oder Silikon), O-Ring 8 x 2 (Federring)
+- 4x M3 x 8 Senkkopf (waagrecht, Kernloch Oe2,6 im Stopfen, -x-Seite 3,4 tief versenkt)
+- 4x M3 x 6 Zylinderkopf (Kopfadapter aufs Horn)
+- Einsaetze M3 x 3 x 4,6: 4x Befestigung -x, 3x unten im Stopfen (Abziehen/Befestigen, eins in
+  der Gehaeusemitte)
+
+## Montage
+1. Buchse, Stamp, DC-DC in den Schacht (Ablage fuer den Stamp an der +x-Wand, +y-Ende, damit er
+   nicht unter der Buchse liegen muss). Servo von unten bis ans Dach schieben, Leitungen durchs Roehrchen.
+2. Stecker einstecken, Kabel seitlich in den Schacht legen.
+3. O-Ring 8 x 2 in die Sockeltasche, O-Ring 50 x 2 (gefettet) in die Nut, Stopfen einschieben, 4 Schrauben.
+
+## Zu pruefen
+- Zuerst `EPF2_Probe_Glockenrand.stl` + Stopfen drucken (O-Ring 50 x 2 Sitz, Schrauben).
+- Platz fuer Stamp + DC-DC im Schacht: unter der Buchse 18 mm Hoehe, am +y-Ende volle Hoehe 35 mm.
+- Napfwand 0,75 mm zwischen Napf und Servo-Erhoehung druckt sauber (2 Perimeter).

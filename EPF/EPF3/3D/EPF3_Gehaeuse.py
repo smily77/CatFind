@@ -41,6 +41,7 @@ LID_LIP  = 1.2      # Boden steht rundum 1,2 mm ueber (Tropfkante)
 GROOVE_W, GROOVE_D = 2.2, 1.5                   # Nut fuer 2-mm-Silikonschnur (25 % Pressung)
 TONGUE_H, TONGUE_W, TONGUE_CLR = 3.0, 1.6, 0.25
 HORN_TOP = 6.5
+HUB_R    = 10.0     # Nabe des Kopfadapters auf dem Horn (EPF2 ueberschreibt)
 AD_TOP   = 25.5     # Oberseite Kopfadapter (Welt)
 AD_PLATE = 13.5     # Dicke Adapterplatte, massiv: Loecher seitlich/vorne liegen ganz drin;
                     # Unterseite z 12 -> darunter Kabelschlaufe Roehrchen -> Pogo
@@ -154,9 +155,9 @@ def adapter_body():
     # Nabe auf dem Horn: Oe20 bis 0,5 ueber den Kamin, darueber Kegel 45 Grad zur Platte
     # (Wand um die Senkungen, kein Ueberhang: Druck Oberseite unten)
     zk = CHIM_Z + 0.5
-    b += cyl(ax, ay, 10.0, zc(zk) - 0.01, zc(HORN_TOP))
+    b += cyl(ax, ay, HUB_R, zc(zk) - 0.01, zc(HORN_TOP))
     hcone = AD_TOP - AD_PLATE - zk
-    b += Pos(ax, ay, AD_PLATE - 0.01) * Cone(10.0 + hcone, 10.0, hcone + 0.02, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    b += Pos(ax, ay, AD_PLATE - 0.01) * Cone(HUB_R + hcone, HUB_R, hcone + 0.02, align=(Align.CENTER, Align.CENTER, Align.MIN))
     sx0, sx1, sy0, sy1 = SLOT
     b -= stadium(sx0 - 1, sx1 + 1, sy0 - 1, sy1 + 1, 1.0, zc(HORN_TOP))  # Loetraum unter dem Pogo
     b -= cyl(ax, ay, 3.25, -1, zc(HORN_TOP) + 1)                           # Zugang Hornschraube
