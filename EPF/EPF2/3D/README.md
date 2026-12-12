@@ -33,7 +33,8 @@ Gehaeuse und Stopfen gegeneinander: keine Ueberschneidung, Servo geht mit 0,49 m
   (Ring, 1,4 mm hoch, oben ins Dach eingebunden).
 - **Unterseite**: tiefster Punkt ist die Erhoehung hinter den Steckerbuchsen (z -32,4) und der Zapfen
   (Oe6 bis z -33,1). Der Stopfen liegt 0,3 unter der Erhoehung; um den Zapfen ein Sockel r 8,5 mit
-  Tasche fuer den **Federring O-Ring 8 x 2** (drueckt auf den Ring um den Zapfen, 25 %).
+  Tasche fuer Ring und Zapfen. **Kein Federring**: 4 Andruecknoppen (Kegel Oe3 -> Oe1,2, r 6,5) auf dem
+  Sockel ragen 0,15 mm in den flachen Boden am Hornende und werden beim Schliessen angedrueckt.
   Unter den Buchsen (eingesenkt z -27,5) bleiben bis zum Stopfen 2,2..9,4 mm fuer Stecker und
   Kabel; die Kabel gehen seitlich (+x) in den Schacht.
 - **O-Ring 50 x 2** statt 44 x 2 (groessere Bohrung). Nut wie EPF3 Rev. b (2,05 unter der Bohrung,
@@ -44,7 +45,7 @@ Gehaeuse und Stopfen gegeneinander: keine Ueberschneidung, Servo geht mit 0,49 m
   (4 mm Klemmlaenge im Adapter + 2,5 Horn). M3 x 8 wuerde unter dem Horn auf den Napfboden stossen.
 
 ## Teileliste
-- O-Ring 50 x 2 (NBR 70 oder Silikon), O-Ring 8 x 2 (Federring)
+- O-Ring 50 x 2 (NBR 70 oder Silikon)
 - 4x M3 x 8 Senkkopf (waagrecht, Kernloch Oe2,6 im Stopfen, -x-Seite 3,4 tief versenkt)
 - 4x M3 x 6 Zylinderkopf (Kopfadapter aufs Horn)
 - Einsaetze M3 x 3 x 4,6: 4x Befestigung -x, 3x unten im Stopfen (Abziehen/Befestigen, eins in
@@ -54,7 +55,7 @@ Gehaeuse und Stopfen gegeneinander: keine Ueberschneidung, Servo geht mit 0,49 m
 1. Buchse, Stamp, DC-DC in den Schacht (Ablage fuer den Stamp an der +x-Wand, +y-Ende, damit er
    nicht unter der Buchse liegen muss). Servo von unten bis ans Dach schieben, Leitungen durchs Roehrchen.
 2. Stecker einstecken, Kabel seitlich in den Schacht legen.
-3. O-Ring 8 x 2 in die Sockeltasche, O-Ring 50 x 2 (gefettet) in die Nut, Stopfen einschieben, 4 Schrauben.
+3. O-Ring 50 x 2 (gefettet) in die Nut, Stopfen einschieben, 4 Schrauben.
 
 ## Zu pruefen
 - Zuerst `EPF2_Probe_Glockenrand.stl` + Stopfen drucken (O-Ring 50 x 2 Sitz, Schrauben).

@@ -1,6 +1,6 @@
 # EPF9 Drehturm (DSPower DS-H008, 300 Grad, PWM): Gehaeuse (Glocke), Boden (Stopfen) und Kopfadapter.
 # Gleiches Prinzip wie EPF3 V2 Rev. c / EPF2: Glocke + Stopfen mit radialem O-Ring, Servo zwischen
-# Dach und Federring, 4 Senkschrauben waagrecht unter dem O-Ring.
+# Dach und Andruecknoppen, 4 Senkschrauben waagrecht unter dem O-Ring.
 #
 # Aufruf (aus diesem Ordner):
 #   uv run --python 3.12 --with build123d --with trimesh --with manifold3d --with shapely EPF9_Gehaeuse.py
@@ -17,8 +17,9 @@
 # Anordnung wie EPF3/EPF2: Elektronikschacht +x, Buchse L712AS in der -y-Wand, Befestigung -x.
 #  - Am Hornende ist der Innenraum bis y +18,0 verlaengert: Platz fuer Kabeltuelle und Kabelbogen
 #    (Kabel geht von dort seitlich in den Schacht); die Lasche am Hornende hat darin Platz.
-#  - Die Lasche am fernen Ende (-y) muss ab: buendig absaegen/abfeilen (spart 7,5 mm Laenge).
-#  - Federring O-Ring 8 x 2 unter der Achse auf dem flachen Boden.
+#  - Beide Laschen bleiben dran: Innenraum auch am fernen Ende (-y) bis y -37,8 verlaengert;
+#    die Buchse liegt im Schacht daneben (x > 10), die Lasche reicht nur bis x +/-9.
+#  - Kein Federring: 4 Andruecknoppen auf dem Stopfen (0,15 Uebermass) halten das Servo am Dach.
 #  - Horn: angenommen rundes Alu-Horn 25T wie beim EPF3 (Oe20, 4,5 dick, 4x M3 auf r 7),
 #    Unterseite 0,4 ueber dem Bund (z 3,0). Anderes Horn -> HORN_* anpassen.
 
@@ -35,11 +36,12 @@ from EPF3_Gehaeuse import rr, cyl, tm, check
 CLR       = 0.2
 T_WALL    = 2.4
 T_WALL_MX = 6.7
-SX, SY0, SY1 = 10.0, -30.0, 10.0                        # Servokoerper (Lasche -y entfernt)
+SX, SY0, SY1 = 10.0, -30.0, 10.0                        # Servokoerper (ohne Laschen)
+LUG       = 7.5     # Laschen an beiden Enden bleiben dran (z -11..-7, je 7,5 lang)
 CABLE_Y   = 17.5 + 0.3                                  # Kabeltuelle/Lasche Hornende bis 17,5
 SHAFT     = 16.3
 cx0, cx1  = -SX - CLR, SX + CLR + SHAFT
-cy0, cy1  = SY0 - CLR, CABLE_Y
+cy0, cy1  = SY0 - LUG - 0.3, CABLE_Y
 R_IN      = 0.6
 A_BORE, R_BORE = 0.90, 4.5
 BX0, BX1, BY0, BY1 = cx0 - A_BORE, cx1, cy0 - A_BORE, cy1 + A_BORE
@@ -65,7 +67,10 @@ Z_SCR     = G_TOP - 5.6
 Z_PB      = G_TOP - 8.6
 Z_SKIRT   = G_TOP - 10.0
 PLUG_CLR, CH_PLUG = 0.15, 1.0
-SPR_Z     = -38.5 - 1.5                                 # Federring 8 x 2 unter der Achse, 25 %
+# Andruecknoppen statt Federring: 4 Kegel auf dem Stopfen um die Achse, 0,15 in den Servoboden
+# (z -38,6) -> werden beim Schliessen angedrueckt, gleichen Druck-/Servotoleranzen aus.
+BUMPS     = [(sx * 6.0, sy * 6.0) for sx in (-1, 1) for sy in (-1, 1)]
+BUMP_TOP, BUMP_R0, BUMP_R1 = -38.6 + 0.15, 1.5, 0.6
 MOUNT_Y, MOUNT_Z, MOUNT_A = (oy0 + oy1) / 2, -21.5, 30.0
 XM, YM    = (ox0 + ox1) / 2, (oy0 + oy1) / 2
 SCREWS    = [((ox1, YM), (-1, 0)), ((ox0, YM), (1, 0)), ((XM, oy0), (0, 1)), ((XM, oy1), (0, -1))]
@@ -93,7 +98,7 @@ def housing():
     p -= chamfer_loft(off(BORE, -1.0), R_BORE + 1.0, 1.0, Z_SKIRT - 0.001, Z_SKIRT + 1.0)
     # Fuehrungsrippen im Schacht (-y unter der Buchse, +y am Servoende, Kabelweg bleibt frei)
     rx = (SX + CLR, SX + CLR + 1.7)
-    p += rr(*rx, cy0, cy0 + 1.6, 0, Z_TR, JACK_Z - v1.JACK_FLANGE_R - 0.5)
+    p += rr(*rx, SY0 + 0.2, SY0 + 1.8, 0, Z_TR, JACK_Z - v1.JACK_FLANGE_R - 0.5)
     p += rr(*rx, SY1 - 1.8, SY1 - 0.2, 0, Z_TR + 8.0, 0)
     # Ablage Stamp an der +x-Wand unter der Buchse (wie EPF3)
     p += rr(cx1 - 2.0, cx1, cy0 + 0.8, cy0 + 24.8, 0, Z_TR, Z_TR + 1.5)
@@ -128,7 +133,9 @@ def plug():
     s += chamfer_loft(pb, R_BORE - PLUG_CLR, CH_PLUG, Z_PT - CH_PLUG - 0.001, Z_PT)
     gb = off(BORE, GLAND)
     s -= rr(*off(pb, -1), R_BORE, G_TOP - G_W, G_TOP) - rr(*gb, R_BORE - GLAND, G_TOP - G_W - 1, G_TOP + 1)
-    s -= cyl(0, 0, 6.7, SPR_Z, Z_PT + 1)                                  # Tasche Federring
+    for x, y in BUMPS:
+        s += Pos(x, y, Z_PT - 0.01) * Cone(BUMP_R0, BUMP_R1, BUMP_TOP - Z_PT + 0.01,
+                                            align=(Align.CENTER, Align.CENTER, Align.MIN))
     for (x, y), (dx, dy) in SCREWS:
         if dx: x = pb[1] if dx < 0 else pb[0]
         else:  y = pb[2] if dy > 0 else pb[3]
@@ -166,7 +173,7 @@ def servo_check(parts):
     body = trimesh.util.concatenate(W)
     horn = cyl(0, 0, 10.0, HORN_BOT, HORN_TOP)
     H = tm(horn, 'horn')
-    g = np.mgrid[-9.95:9.96:0.25, -29.95:17.46:0.25].reshape(2, -1).T     # Lasche -y entfernt
+    g = np.mgrid[-9.95:9.96:0.25, -37.45:17.46:0.25].reshape(2, -1).T
     sc = columns(body, g)
     keep = [i for i, v in enumerate(sc) if len(v) >= 2]
     g, sc = g[keep], [(sc[i][0], sc[i][-1]) for i in keep]
@@ -180,11 +187,11 @@ def servo_check(parts):
         print('Servo/%s: groesste Ueberschneidung %.3f mm%s' % (n, worst, '' if where is None else ' bei %s' % (where,)))
         print('  Horn/%s: %.3f mm3' % (n, trimesh.boolean.intersection([H, m], engine='manifold').volume))
     from shapely.geometry import MultiPoint
-    pts = MultiPoint([tuple(p) for p in g if p[1] < 10.0]).buffer(0.13, quad_segs=2)
+    pts = MultiPoint([tuple(p) for p in g if -30.0 <= p[1] < 10.0]).buffer(0.13, quad_segs=2)
     bore = rpoly(BORE, R_BORE)
-    print('Servo (ohne Lasche +y) passt durch Bohrung: %s, Luft %.2f mm' % (bore.contains(pts), bore.exterior.distance(pts)))
-    lug = MultiPoint([tuple(p) for p in g if p[1] >= 10.0]).buffer(0.13, quad_segs=2)
-    print('Lasche +y passt durch Bohrung: %s, Luft %.2f mm' % (bore.contains(lug), bore.exterior.distance(lug)))
+    print('Servo (ohne Laschen) passt durch Bohrung: %s, Luft %.2f mm' % (bore.contains(pts), bore.exterior.distance(pts)))
+    lug = MultiPoint([tuple(p) for p in g if p[1] >= 10.0 or p[1] < -30.0]).buffer(0.13, quad_segs=2)
+    print('Laschen passen durch Bohrung: %s, Luft %.2f mm' % (bore.contains(lug), bore.exterior.distance(lug)))
 
 if __name__ == '__main__':
     H, P = tm(housing(), 'h9'), tm(plug(), 'p9')
@@ -201,7 +208,7 @@ if __name__ == '__main__':
           (ox0, ox1, ox1 - ox0, oy0, oy1, oy1 - oy0, Z_SKIRT, CHIM_Z, AD_TOP))
     gp = perim(off(BORE, GLAND), R_BORE - GLAND)
     d = gp / np.pi
-    print('Nutgrund-Umfang %.1f mm (Oe %.1f) -> O-Ring 48 x 2 Dehnung %.1f %%' % (gp, d, (gp / (48 * np.pi) - 1) * 100))
+    print('Nutgrund-Umfang %.1f mm (Oe %.1f) -> O-Ring 53 x 2 Dehnung %.1f %%' % (gp, d, (gp / (53 * np.pi) - 1) * 100))
     print('Wand Glocke: y %.2f, +x %.2f, -x %.2f' % (BY0 - oy0, ox1 - BX1, BX0 - ox0))
     print('Befestigung z %.1f / %.1f (Rand %.2f), Bohrung ab %.1f' %
           (MOUNT_Z - 15, MOUNT_Z + 15, MOUNT_Z - 15 - v1.INSERT_D / 2, Z_TR - A_BORE))

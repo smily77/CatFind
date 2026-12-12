@@ -19,7 +19,7 @@
 #  - Dach gestuft: auf dem Hornende liegt das Servo am Dach (z 0..1,5) an; darueber ein Napf
 #    (r 10,0) fuer Horn und Adapter-Nabe. Ueber der Erhoehung und dem Schacht ist der Innenraum
 #    bis z 2,9 hoch, die Dachoberseite ist ueberall z 4,4. Kamin steht auf dem Dach bis z 10,9.
-#  - Stopfen mit Sockel um den Zapfen (Auflage Federring), sonst 0,3 unter der Erhoehung.
+#  - Stopfen mit Sockel um den Zapfen (4 Andruecknoppen, kein Federring), sonst 0,3 unter der Erhoehung.
 #    Zwischen Servo und Stopfen bleibt Platz fuer Stecker und Kabel (Buchsen z -27,5, Stopfen -32,7).
 #  - Kopfadapter wie EPF3 (Template-Cover), Nabe Oe19,2 statt 20, um 2,9 mm hoeher (AD_TOP 28,4),
 #    damit Schirmrand, Kamin und Kabelroehrchen zum Dach dieselben Abstaende haben.
@@ -68,10 +68,13 @@ Z_SCR     = G_TOP - 5.6
 Z_PB      = G_TOP - 8.6
 Z_SKIRT   = G_TOP - 10.0
 PLUG_CLR, CH_PLUG = 0.15, 1.0
-# Sockel + Federring O-Ring 8 x 2 um den Zapfen (Ring am Servo z -29,2)
-BOSS_R, BOSS_TOP = 8.5, -29.5
-SPR_Z     = -29.2 - 1.5                                 # 2,0 auf 1,5 gedrueckt (25 %)
-PIN_R, PIN_Z = 3.7, -33.1 - 0.5                         # Zapfen Oe6 bis -33,1
+# Sockel um den Zapfen, kein Federring: 4 Andruecknoppen auf dem Sockel druecken mit 0,15 Uebermass
+# gegen den flachen Boden am Hornende (z -29,0, r 6,5); Ring um den Zapfen (r 4,5, z -29,2) und
+# Zapfen (Oe6 bis -33,1) liegen frei in einer Tasche.
+BOSS_R, BOSS_TOP = 8.5, -29.3
+PIN_R, PIN_Z = 4.8, -33.1 - 0.5
+BUMPS     = [(6.5 * np.cos(a), 6.5 * np.sin(a)) for a in np.radians([45, 135, 225, 315])]
+BUMP_TOP, BUMP_R0, BUMP_R1 = -29.0 + 0.15, 1.5, 0.6
 # Schrauben: 4x M3 x 8 Senkkopf waagrecht, Kernloch Oe2,6 im Stopfen (Rev. c)
 XM, YM    = (ox0 + ox1) / 2, (oy0 + oy1) / 2
 SCREWS    = [((ox1, YM), (-1, 0)), ((ox0, YM), (1, 0)), ((XM, oy0), (0, 1)), ((XM, oy1), (0, -1))]
@@ -147,10 +150,12 @@ def plug():
     s += chamfer_loft(pb, R_BORE - PLUG_CLR, CH_PLUG, Z_PT - CH_PLUG - 0.001, Z_PT)
     gb = off(BORE, GLAND)
     s -= rr(*off(pb, -1), R_BORE, G_TOP - G_W, G_TOP) - rr(*gb, R_BORE - GLAND, G_TOP - G_W - 1, G_TOP + 1)
-    # Sockel um den Zapfen mit Tasche fuer den Federring
+    # Sockel um den Zapfen mit Tasche fuer Ring und Zapfen, Andruecknoppen
     s += cyl(0, 0, BOSS_R, Z_PT - 0.01, BOSS_TOP)
-    s -= cyl(0, 0, 6.7, SPR_Z, BOSS_TOP + 1)
     s -= cyl(0, 0, PIN_R, PIN_Z, BOSS_TOP + 1)
+    for x, y in BUMPS:
+        s += Pos(x, y, BOSS_TOP - 0.01) * Cone(BUMP_R0, BUMP_R1, BUMP_TOP - BOSS_TOP + 0.01,
+                                                align=(Align.CENTER, Align.CENTER, Align.MIN))
     for (x, y), (dx, dy) in SCREWS:
         if dx: x = pb[1] if dx < 0 else pb[0]
         else:  y = pb[2] if dy > 0 else pb[3]
