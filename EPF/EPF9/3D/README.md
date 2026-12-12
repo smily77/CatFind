@@ -14,7 +14,7 @@ geht mit 0,89 mm Luft durch die Bohrung.
 | Datei | Teil | Druck |
 |---|---|---|
 | `EPF9_Gehaeuse.stl` | Glocke mit Dach, Kamin, Schacht, Buchse, Befestigung -x | offen nach unten |
-| `EPF9_Boden.stl` | Stopfen mit O-Ring-Nut und Tasche fuer den Federring | Unterseite aufs Bett |
+| `EPF9_Boden.stl` | Stopfen mit O-Ring-Nut und 4 Andruecknoppen | Unterseite aufs Bett |
 | `EPF9_Kopfadapter.stl` | Kopfadapter (Template-Cover-Oberseite) | Oberseite aufs Bett |
 | `EPF9_Probe_Glockenrand.stl` | nur der Glockenrand unterhalb z -37,0 | offen nach unten |
 

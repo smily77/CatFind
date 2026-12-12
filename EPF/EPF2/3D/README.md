@@ -12,7 +12,7 @@ Gehaeuse und Stopfen gegeneinander: keine Ueberschneidung, Servo geht mit 0,49 m
 | Datei | Teil | Druck |
 |---|---|---|
 | `EPF2_Gehaeuse.stl` | Glocke mit Dach, Kamin, Schacht, Buchse, Befestigung -x | offen nach unten |
-| `EPF2_Boden.stl` | Stopfen mit O-Ring-Nut und Sockel fuer den Federring | Unterseite aufs Bett |
+| `EPF2_Boden.stl` | Stopfen mit O-Ring-Nut, Sockel mit 4 Andruecknoppen | Unterseite aufs Bett |
 | `EPF2_Kopfadapter.stl` | Kopfadapter (Template-Cover-Oberseite) | Oberseite aufs Bett |
 | `EPF2_Probe_Glockenrand.stl` | nur der Glockenrand unterhalb z -30,8, zum Testen des O-Ring-Sitzes | offen nach unten |
 
