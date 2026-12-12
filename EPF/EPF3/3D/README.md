@@ -65,3 +65,57 @@ ist der am Servo. Speisung 12 V ueber die wasserdichte Buchse **Switchcraft L712
   Unterseite: Absatz um den Zapfen 1,5 mm (plane Flaeche r 4,4..5,8), darin Ring bis 1,8 mm,
   Zapfen 5,7 mm (Rev. 3, nach Probedruck: Rev. 2 hatte den Absatz nicht, Boden ging nicht zu).
 - Stamp 24 x 18 x 4,6 mm (Stamp Pico), DC-DC 17 x 12 mm laut Angebot.
+
+---
+
+# Variante 2 "Glocke + Stopfen" (Alternative zu Gehaeuse/Boden Rev. 3)
+
+Stand 2026-12-12. Kopfadapter, Kamin, Kabelroehrchen, Buchse, Schacht und Befestigung -x
+(4 Einsaetze) bleiben wie oben. Neu sind nur Gehaeuse und Boden.
+
+| Datei | Teil | Druck |
+|---|---|---|
+| `EPF3_V2_Gehaeuse.stl` | Glocke, unten offen | offene Seite aufs Bett, ohne Stuetzen |
+| `EPF3_V2_Boden.stl` | Stopfen mit O-Ring-Nut | Unterseite aufs Bett |
+| `EPF3_V2_Probe_Glockenrand.stl` | nur die unteren 13,6 mm der Glocke | zuerst drucken: O-Ring-Sitz + Schrauben testen |
+| `EPF3_V2_Gehaeuse.py` | Skript (importiert `EPF3_Gehaeuse.py`) | wie oben, `uv run ... EPF3_V2_Gehaeuse.py` |
+| `EPF3_V2_Schnitt.png`, `EPF3_V2_Explosion.png` | Schnitte mit Servo, Explosionsbild | |
+
+## Was anders ist als Rev. 3
+- **Wasser**: Die Gehaeusewand geht 1,4 mm unter den Boden (Tropfkante = Gehaeuse-Unterkante).
+  Wasser laeuft aussen am Gehaeuse herunter und tropft ab, es laeuft nie ueber eine Fuge.
+  Die einzige Fuge zeigt nach unten.
+- **Dichtung ohne mechanische Aufgabe**: geschlossener **O-Ring 44 x 2** (NBR 70 oder Silikon) radial
+  am Umfang des Stopfens. Die Pressung (22,5 %) ergibt sich aus Bohrung und Nutgrund, nicht aus
+  Schraubenkraft; der O-Ring wird nicht axial belastet. Kein Faden mehr, keine Stossstelle.
+  Nutgrund-Umfang 142,9 mm, 44 x 2 wird 3,4 % gedehnt. Mit etwas Silikonfett einsetzen.
+- **Schrauben ausserhalb der Dichtung**: 3x **M3 x 8 Senkkopf** waagrecht durch die Glockenwand
+  (Mitte +x und je eine an den y-Enden bei x = 12), 4,4 mm **unter** dem O-Ring, in Gewindeeinsaetze
+  M3 x 3 x 4,6 im Stopfen (Loch Oe4,1, 6,5 tief). Sie halten den Stopfen und stuetzen die duennen
+  Waende in der Mitte gegen den O-Ring-Druck. Die -x-Seite (Halterung) hat keine Schraube.
+- **Servo**: wird von unten in die Tasche geschoben und liegt oben flach am Dach an (wie bisher). Von unten
+  drueckt ein **O-Ring 8 x 2 als Federring** auf den Absatz um den Zapfen (z -41,5), genau unter der
+  Abtriebsachse, Auflage im Stopfen z -43,0 -> 25 % zusammengedrueckt (Toleranz +/-0,2 -> 15..35 %).
+  Damit ist das Servo zwischen Dach und Federring gehalten, der Stopfen sitzt auf den Schrauben,
+  und Druck- und Servotoleranzen nimmt der Federring auf, nicht die Dichtung.
+- **Kompakter**: keine Ecksaeulen mehr. Grundflaeche **46,0 x 47,2 mm** (Rev. 3 mit Saeulen 59,0 x 58,4).
+  Dafuer 2,6 mm hoeher (Unterkante z -51,6 statt -49,0), weil Nut und Schrauben uebereinander liegen.
+
+## Masse
+- Bohrung (Dichtzone, z -51,6..-40,9): x -11,2..26,6, y -31,2..11,2, Ecken R 4,5, darueber
+  45-Grad-Uebergang in die Servotasche (Rev. 3). Die Bohrung ist an -x und an den y-Enden 0,9 mm
+  groesser als die Tasche, damit das Servo (Ecken R 1,5) durch die runden Ecken passt (0,25 Luft geprueft).
+- Wand: y-Enden 2,4 (oberhalb z -40 3,3; Buchse innen auf 2,0 plangesenkt), +x 2,4, -x 5,8 in der Bohrung.
+- Stopfen: 0,15 mm Luft je Seite, z -50,2..-40,3 (0,3 unter dem Servo), Nut 2,7 breit z -44,3..-41,6,
+  Nutgrund 1,55 unter der Bohrung. Oben 1-mm-Fase. Unten 2 blinde Loecher Oe4,1 (Einsatz M3)
+  zum Herausziehen: Schraube eindrehen und ziehen.
+
+## Montage
+1. Buchse, Stamp, DC-DC wie Rev. 3. Servo von unten bis ans Dach schieben, Leitungen durchs Roehrchen.
+2. O-Ring 8 x 2 in die Tasche des Stopfens legen, O-Ring 44 x 2 (gefettet) in die Nut.
+3. Stopfen gerade von unten einschieben (Einfuehrfase 1 mm), bis die Loecher fluchten, 3 Schrauben rein.
+
+## Zu pruefen am Probe-Ring
+- Stopfen geht mit O-Ring mit maessiger Kraft rein und sitzt dicht (Pressung haengt an der XY-Masshaltigkeit:
+  +/-0,1 mm am Druck sind +/-5 % Pressung). Zu stramm: `PLUG_CLR`/`GLAND` im Skript anpassen.
+- Die Schraubenloecher in der Wand liegen auf dem Weg des O-Rings: Kanten innen leicht entgraten.
