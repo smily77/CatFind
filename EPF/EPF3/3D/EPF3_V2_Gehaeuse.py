@@ -38,15 +38,19 @@ Z_SKIRT   = -51.6   # Gehaeuse-Unterkante (Tropfkante)
 PLUG_CLR  = 0.15    # Luft Stopfen zu Bohrung je Seite
 Z_PB, Z_PT = -50.2, -40.3                               # Stopfen unten / oben (0,3 unter dem Servo)
 CH_PLUG   = 1.0     # Fase oben am Stopfen
-# O-Ring 44 x 2 (radial): Nutgrund 1,55 unter der Bohrung -> 22,5 % Pressung, Nut 2,7 breit
-GLAND, G_W, G_TOP = 1.55, 2.7, -41.6
+# O-Ring 44 x 2 (radial): Nut 2,7 breit. Rev. b: Nut 0,5 tiefer (Probedruck ging sehr streng),
+# Nutgrund jetzt 2,05 unter der Bohrung -> nominal keine Pressung, real kommt sie aus der
+# Drucktoleranz (Bohrung druckt kleiner, Stopfen groesser).
+GLAND, G_W, G_TOP = 2.05, 2.7, -41.6
 # Federring O-Ring 8 x 2 auf dem Absatz um den Zapfen (Servo z -41,5, plane Flaeche r 4,4..5,8)
 SPR_Z     = -43.0   # Auflage im Stopfen -> 2,0 auf 1,5 gedrueckt (25 %)
-# Senkschrauben M3 x 8 waagrecht, Einsaetze M3 x 3 x 4,6 im Stopfen
+# Senkschrauben M3 x 8 waagrecht, direkt in Kernloecher Oe 3,0 im Stopfen (keine Einsaetze)
 Z_SCR     = -47.2
 SCREWS    = [((ox1, -10.0), (-1, 0)), ((12.0, oy0), (0, 1)), ((12.0, oy1), (0, -1))]
-INS_D, INS_L = 4.1, 6.5
-PULL      = [(18.0, -22.0), (18.0, 2.0)]                # Abziehloecher unten (Einsatz M3, blind)
+SCR_D, INS_L = 3.0, 6.5
+INS_D     = 4.1                                         # Einsatz M3 x 3 x 4,6 (nur Abziehloecher)
+PULL      = [(18.0, -22.0), (18.0, 2.0),                # Abziehloecher unten (Einsatz M3, blind)
+             ((v1.cx0 - A_BORE + v1.cx1) / 2, (v1.cy0 + v1.cy1) / 2)]   # + Mitte der Bodenplatte
 
 def rrect(x0, x1, y0, y1, r, z):
     return Pos((x0 + x1) / 2, (y0 + y1) / 2, z) * RectangleRounded(x1 - x0, y1 - y0, r)
@@ -108,11 +112,11 @@ def plug():
     # Tasche Absatz + Zapfen, Auflage Federring
     s -= cyl(0, 0, 6.7, SPR_Z, Z_PT + 1)
     s -= cyl(0, 0, 3.7, -46.4, Z_PT + 1)
-    # Einsaetze fuer die Senkschrauben (waagrecht)
+    # Kernloecher fuer die Senkschrauben (waagrecht, M3 direkt eingeschraubt)
     for (x, y), (dx, dy) in SCREWS:
         if dx: x = pb[1] if dx < 0 else pb[0]
         else:  y = pb[2] if dy > 0 else pb[3]
-        s -= Solid.make_cylinder(INS_D / 2, INS_L + 1, Plane(origin=(x - dx, y - dy, Z_SCR), z_dir=(dx, dy, 0)))
+        s -= Solid.make_cylinder(SCR_D / 2, INS_L + 1, Plane(origin=(x - dx, y - dy, Z_SCR), z_dir=(dx, dy, 0)))
     # Abziehloecher unten (blind, ausserhalb der Dichtung)
     for x, y in PULL:
         s -= cyl(x, y, INS_D / 2, Z_PB - 1, Z_PB + 5.0)
