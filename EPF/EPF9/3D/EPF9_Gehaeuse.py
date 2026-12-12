@@ -48,6 +48,8 @@ BX0, BX1, BY0, BY1 = cx0 - A_BORE, cx1, cy0 - A_BORE, cy1 + A_BORE
 ox0, ox1  = cx0 - T_WALL_MX, BX1 + T_WALL
 oy0, oy1  = BY0 - T_WALL, BY1 + T_WALL
 R_OUT     = 2.0
+STOP_X, STOP_CLR = 9.25, 0.1                            # Anschlaege Stirnseiten neben den Laschen
+Z_CAB     = -31.0                                       # Kabelweg am Hornende darunter frei
 # oben (wie EPF3: Dach z 0..1,5)
 ROOF      = 1.5
 COLLAR_R  = 8.3     # Loch im Dach fuer den Bund (r 7,5 bis z 1,5, r 5 bis z 2,6)
@@ -77,6 +79,15 @@ SCREWS    = [((ox1, YM), (-1, 0)), ((ox0, YM), (1, 0)), ((XM, oy0), (0, 1)), ((X
 SCR_D, INS_L, INS_D = 2.6, 6.5, 4.1
 PULL      = [(JACK_X, YM - 12.0), (JACK_X, YM + 12.0), (XM, YM)]
 
+def web(x0, x1, yw, ye, zb, zt):
+    """Steg x0..x1, an der Wand y = yw angebunden, reicht bis ye; Unterkante z zb an der Wand,
+    steigt zum freien Ende mit 45 Grad an; oben bis zt."""
+    d = abs(ye - yw)
+    pts = [(yw, zb), (ye, zb + d), (ye, zt), (yw, zt)]
+    if ye < yw: pts = pts[::-1]
+    f = Plane.YZ * Polygon(*pts, align=None)
+    return Pos(x0, 0, 0) * extrude(f, x1 - x0)
+
 def rrect(x0, x1, y0, y1, r, z):
     return Pos((x0 + x1) / 2, (y0 + y1) / 2, z) * RectangleRounded(x1 - x0, y1 - y0, r)
 
@@ -96,10 +107,19 @@ def housing():
     p -= rr(*BORE, R_BORE, Z_SKIRT - 1, Z_TR - A_BORE)
     p -= chamfer_loft(BORE, R_BORE, A_BORE, Z_TR - A_BORE - 0.001, Z_TR)   # 45 Grad, druckt ohne Stuetzen
     p -= chamfer_loft(off(BORE, -1.0), R_BORE + 1.0, 1.0, Z_SKIRT - 0.001, Z_SKIRT + 1.0)
-    # Fuehrungsrippen im Schacht (-y unter der Buchse, +y am Servoende, Kabelweg bleibt frei)
-    rx = (SX + CLR, SX + CLR + 1.7)
-    p += rr(*rx, SY0 + 0.2, SY0 + 1.8, 0, Z_TR, JACK_Z - v1.JACK_FLANGE_R - 0.5)
-    p += rr(*rx, SY1 - 1.8, SY1 - 0.2, 0, Z_TR + 8.0, 0)
+    # Fuehrungen: alle an einer Wand angebunden, Unterkanten 45 Grad (druckbar, Gehaeuse offen nach unten).
+    # Laschen (x +/-8,97) gehen beim Einschieben an den Anschlaegen vorbei (x ab +/-STOP_X).
+    #  -y: Steg an der -y-Wand unter der Buchse, +x-Seite: Anschlag Stirnseite (x STOP_X..10,2) +
+    #      Seitenfuehrung (x 10,2..11,9, bis 1,8 neben das Servo). -x-Seite: Leiste an der -x-Wand.
+    #  +y: dasselbe an der +y-Wand, aber erst ueber dem Kabelweg (Kabel unten, z < -32).
+    gx = (SX + CLR, SX + CLR + 1.7)
+    zj = JACK_Z - v1.JACK_FLANGE_R - 0.5
+    p += web(STOP_X, gx[0], cy0, SY0 - STOP_CLR, Z_TR, zj)
+    p += web(*gx, cy0, SY0 + 1.8, Z_TR, zj)
+    p += rr(cx0, -STOP_X, cy0, SY0 - STOP_CLR, 0, Z_TR, 0)
+    p += web(STOP_X, gx[0], cy1, SY1 + STOP_CLR, Z_CAB, 0)
+    p += web(*gx, cy1, SY1 - 1.8, Z_CAB, 0)
+    p += rr(cx0, -STOP_X, SY1 + STOP_CLR, cy1, 0, Z_CAB, 0)
     # Ablage Stamp an der +x-Wand unter der Buchse (wie EPF3)
     p += rr(cx1 - 2.0, cx1, cy0 + 0.8, cy0 + 24.8, 0, Z_TR, Z_TR + 1.5)
     # Buchse L712AS in der -y-Wand

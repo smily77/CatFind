@@ -25,6 +25,10 @@ geht mit 0,89 mm Luft durch die Bohrung.
 - Kein Federring: 4 Andruecknoppen (Kegel Oe3 -> Oe1,2) auf dem Stopfen um die Achse ragen 0,15 mm
   in den Servoboden und werden beim Schliessen angedrueckt.
 
+## Bilder
+`EPF9_Schnitte.png` (Schnitte x=0, y=0, z=-20), `EPF9_3D_Laengsschnitt.png`, `EPF9_3D_Draufsicht_Schnitt.png`,
+`EPF9_3D_Innen_unten.png`; erzeugt mit `../../Hilfsprogramme/3D/render_turm.py` (Aufruf im Kopf des Skripts).
+
 ## Masse
 - Grundflaeche **45,8 x 62,2 mm** (Servo mit Laschen 55 lang, dazu Kabelbogen am Hornende).
 - Gehaeuse z -50,2..1,5 (Dach), Kamin bis 9,0, Kopfadapter bis 26,5: gesamt **76,7 mm**.
@@ -37,8 +41,15 @@ geht mit 0,89 mm Luft durch die Bohrung.
 - **Horn**: rundes Alu-Horn 25T wie beim EPF3 (Oe20, 4,5 dick, 4x M3 auf r 7), Unterseite z 3,0
   (0,4 ueber dem Bund). Der Kopfadapter ist dafuer gebaut. Ein anderes Horn -> `HORN_*` im Skript anpassen.
 - **Kabel**: Tuelle samt Bogen bleibt innerhalb y +17,5 (Laschenende), Kabel geht von dort seitlich in
-  den Schacht. Die Fuehrungsrippen sitzen deshalb an den Servoenden (y 8,2..9,8 erst ab 8 mm ueber
-  dem Boden; y -29,8..-28,2 unter der Buchse).
+  den Schacht; unterhalb z -31 bleibt am Hornende alles frei.
+
+## Fuehrungen (druckbar, alle an einer Wand angebunden)
+- An beiden Enden je ein Steg an der Stirnwand, Unterkante 45 Grad (Gehaeuse wird offen nach unten gedruckt):
+  Anschlag gegen die Servo-Stirnseite (x 9,25..10,2, 0,1 Luft) und Seitenfuehrung (x 10,2..11,9, reicht
+  1,8 neben das Servo). -y: unter der Buchse (bis z -17,8); +y: ueber dem Kabelweg (ab z -31 an der Wand).
+- Auf der -x-Seite je eine Leiste an der -x-Wand als Stirnanschlag (x -10,2..-9,25).
+- Die Laschen (x +/-8,97) gleiten beim Einschieben an den Anschlaegen vorbei.
+- Ersetzt die frei stehenden Rippen der ersten Fassung (begannen in der Luft, nicht druckbar).
 
 ## Teileliste
 - O-Ring **53 x 2** (Nutgrund-Umfang 169,4 mm, 1,7 % gedehnt; 52 x 2 ginge auch, 3,7 %)

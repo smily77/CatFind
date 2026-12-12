@@ -16,6 +16,10 @@ Gehaeuse und Stopfen gegeneinander: keine Ueberschneidung, Servo geht mit 0,49 m
 | `EPF2_Kopfadapter.stl` | Kopfadapter (Template-Cover-Oberseite) | Oberseite aufs Bett |
 | `EPF2_Probe_Glockenrand.stl` | nur der Glockenrand unterhalb z -30,8, zum Testen des O-Ring-Sitzes | offen nach unten |
 
+## Bilder
+`EPF2_Schnitte.png` (Schnitte x=0, y=0, z=-20), `EPF2_3D_Laengsschnitt.png`, `EPF2_3D_Draufsicht_Schnitt.png`,
+`EPF2_3D_Innen_unten.png`; erzeugt mit `../../Hilfsprogramme/3D/render_turm.py` (Aufruf im Kopf des Skripts).
+
 ## Masse
 - Grundflaeche **50,5 x 52,2 mm** (EPF3 V2: 46,0 x 47,2; das ST3215 ist 4,5 breiter und 5 laenger).
 - Hoehe Gehaeuse z -44,0..4,4 (Dach), Kamin bis 10,9, Kopfadapter bis 28,4: gesamt **72,4 mm**
