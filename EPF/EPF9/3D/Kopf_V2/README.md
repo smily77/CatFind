@@ -10,14 +10,16 @@ Wellenverzahnung (Scheibe umstecken, 25 Zaehne = 14,4-Grad-Schritte) und das Pos
 
 | Datei | Teil | Druck |
 |---|---|---|
-| `EPF9_V2_Wellenscheibe.stl` | Scheibe Oe20,6 x 5,2 im Kamin direkt auf der Welle | umgedreht: Oberseite aufs Bett |
-| `EPF9_V2_Kopfadapter.stl` | Kopfadapter, Nabe bis auf die Scheibe, Platte direkt darueber | Oberseite aufs Bett |
+| `EPF9_V2_Wellenscheibe.stl` | Rohr Oe7 auf der Welle + Scheibe Oe19,8 x 4,6 (wie die EPF2-Notscheibe) | umgedreht: Oberseite aufs Bett |
+| `EPF9_V2_Kopfadapter.stl` | Kopfadapter mit Tasche fuer die Scheibe | Oberseite aufs Bett |
 
-- Scheibe z 2,8..8,0 (0,5 Luft zum Kamin), Innenverzahnung der EPF2-Notscheibe (`../Wellenverzahnung25_Profil.csv`),
-  **M3 x 8** in die Welle (Boden 1,2), 4 Kernloecher Oe2,6 auf r 7 (0/90/180/270 Grad), 4,6 tief.
-- Kopf: Nabe Oe20,6 reicht in den Kamin bis auf die Scheibe, Platte ab z 10,6 (2 mm ueber dem Kamin,
-  4,6 mm ueber dem Kabelroehrchen fuer die Kabelschlaufe). **4x M3 x 10** Zylinderkopf von oben (Senkung
-  bis 6 mm ueber der Scheibe, 4 mm im Kernloch); Zentralschraube durch das Mittelloch erreichbar.
-- **Gesamthoehe 74,3** (bisher EPF9 76,3, Raste 80,9). Keine Ueberschneidung mit Gehaeuse, auch bei
+- Wellenscheibe aufgebaut wie die EPF2-Notscheibe (`TurnbaseServoFix`): Rohr Oe7 mit deren Innenverzahnung
+  (`../Wellenverzahnung25_Profil.csv`) auf der Welle, 0,4 ueber dem Bund, rundum Abstand zum Kamin (r 3,5 zu 10,8).
+  **M3 x 8** in die Welle, Kopf im Rohr (Senkung Oe5,8 von oben, Boden 1,2). Scheibe Oe19,8 x 4,6 (z 9,6..14,2),
+  **1 mm ueber dem Kamin**, 4 Kernloecher Oe2,6 auf r 7 (0/90/180/270 Grad), 4,2 tief.
+- Kopf: Platte ab z 10,6 (2 mm ueber dem Kamin, 4,6 mm ueber dem Kabelroehrchen fuer die Kabelschlaufe), unten
+  eine Tasche Oe20,4, in der die Scheibe sitzt (Scheibe liegt an der Taschendecke an). **4x M3 x 10** Zylinderkopf
+  von oben (6 mm Klemmlaenge, 4 mm im Kernloch); Zentralschraube durch das Mittelloch erreichbar.
+- **Gesamthoehe 74,3** (bisher EPF9 76,3, Raste 80,9). Keine Ueberschneidung mit dem Gehaeuse, auch bei
   +/-150 Grad Servodrehung.
 - Achtung: die Schrauben werden von oben angezogen, also vor dem Aufsetzen der Sensoren montieren.
