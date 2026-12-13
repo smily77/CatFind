@@ -60,3 +60,25 @@ geht mit 0,89 mm Luft durch die Bohrung.
 
 ## Elektrik (nicht Teil des Gehaeuses)
 PWM-Servo: kein Servobus, Signal direkt vom Stamp. Blockierstrom bis 5 A: der DC-DC 12 -> 5 V muss das liefern.
+
+## Kopf im Feld ausrichten (2026-12-13, Konzept `../Konzept_Kopfausrichtung.md`)
+Ersetzt Alu-Horn und `EPF9_Kopfadapter.stl`. Skript `EPF9_Kopfausrichtung.py`, Bild `EPF9_Kopfausrichtung_Schnitt.png`.
+
+| Datei | Teil | Druck |
+|---|---|---|
+| `EPF9_Probe_Wellennabe.stl` | 3 Naben mit Innenverzahnung 25 Zaehne, Kerben 1/2/3 = eng/mittel/weit (Zahnspitzen r 2,80/2,86/2,92) | **zuerst**, flach aufs Bett |
+| `EPF9_Wellenscheibe.stl` | Scheibe auf der Welle, Oe20,6, z 2,8..16,0 (Verzahnung = "mittel") | Unterseite aufs Bett |
+| `EPF9_Kopfadapter_Klemmung.stl` | Kopfadapter mit Bohrung Oe20,9 und seitlicher Klemmung | Oberseite aufs Bett |
+
+- **Wellenscheibe**: Die Welle ist im STEP ohne Zaehne (Oe5,92); die Passung kommt aus der Probe. Passt
+  eine andere Probe-Nabe besser, `SPL_TIP` im Skript auf deren Wert setzen und neu erzeugen.
+  Befestigung **M3 x 8 Zylinderkopf** von oben in die Welle (Boden 2,2 dick, 5,6 mm in der Welle).
+- **Kopf**: Platte liegt auf der Scheibe auf (z 16,0), Ring um die Scheibe ab z 9,6 (1 mm ueber dem Kamin).
+  **Madenschraube M3 x 8** (Flachspitze) in einem waagrechten **Gewindeeinsatz M3 x 3 x 4,6** auf der +x-Seite,
+  drueckt die Scheibe gegen die Gegenseite der Bohrung. Zugang mit **Inbus 1,5** durch ein Loch Oe6 in der
+  rechten Kopfwand (+x) auf z 12,8. Unterhalb der Platte, keines der Zubehoerloecher ist betroffen.
+  Keine Schraubenloecher mehr oben im Kopf.
+- Haltemoment geschaetzt ~3 Nm (M3 ~500 N, Reibung auf beiden Seiten), DS-H008 Stillstand ~2,3 Nm
+  (Datenblatt Hersteller 22-24 kg cm). Setzt sich der Kunststoff, nachziehen.
+- Gesamthoehe 79,7 (vorher 76,3). Kollisionspruefung Kopf/Gehaeuse/Scheibe 0, Kopf dreht frei ueber 360 Grad
+  (Schirmrand innen 23,2 > Kabelroehrchen aussen 20,0).
