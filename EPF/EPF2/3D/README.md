@@ -66,3 +66,16 @@ Gehaeuse und Stopfen gegeneinander: keine Ueberschneidung, Servo geht mit 0,49 m
 - Zuerst `EPF2_Probe_Glockenrand.stl` + Stopfen drucken (O-Ring 50 x 2 Sitz, Schrauben).
 - Platz fuer Stamp + DC-DC im Schacht: unter der Buchse 18 mm Hoehe, am +y-Ende volle Hoehe 35 mm.
 - Kopfadapter dreht frei: min. 0,4 mm Luft (Nabe im Napf), geprueft ueber 360 Grad.
+
+## Rettung erster Druck (2026-12-13): Kopfadapter auf Scheibe
+Im ersten Druck war der Kragen (Kamin) zu eng fuer den Adapter und das Horn sass hoeher als im Modell.
+Der Kragen wurde abgerissen, auf dem Horn sitzt die selbst konstruierte Scheibe `EPF2_Rettungsscheibe.stl`
+(Oe19,8 x 4,6, 4 Gewinde M3 auf r 7,1, Mittelzapfen Oe7 bis 6,9 ueber der Scheibe, Loch Oe3,2 fuer die
+Zentralschraube). Oberkante Scheibe gemessen 6,7 mm ueber dem Dach -> Welt z 11,1.
+
+`EPF2_Kopfadapter_Scheibe.py` -> `EPF2_Kopfadapter_Scheibe.stl` (Oberseite aufs Bett), Bild `EPF2_Kopfadapter_Scheibe_Schnitt.png`:
+- Nabe Oe19,8 liegt auf der Scheibe, darueber Kegel 45 Grad zur Platte; Schirmrand 2,5 ueber dem Dach wie bisher.
+- Zapfenloch Oe7,6 bis 0,5 ueber die Zapfenspitze, darueber Zugangsloch Oe6,5 (Zentralschraube erreichbar).
+- Senkungen erst ueber dem Zapfen: **4x M3 x 12** Zylinderkopf, 3,5 mm im Gewinde der Scheibe.
+- Oberseite z 28,6 (Gesamthoehe 72,6), Kabelraum ueber dem Roehrchen 6,2 mm. Keine Ueberschneidung mit
+  Scheibe und Gehaeuse; druckpruefung.py wie beim bisherigen Adapter.
