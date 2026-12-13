@@ -28,7 +28,7 @@ import trimesh, numpy as np, os, sys
 from shapely.geometry import box as sbox
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, '..', '..', 'EPF3', '3D'))
+sys.path.insert(0, os.path.join(HERE, '..', '..', '..', 'EPF3', '3D'))
 import EPF3_Gehaeuse as v1
 from EPF3_Gehaeuse import rr, cyl, tm, check
 

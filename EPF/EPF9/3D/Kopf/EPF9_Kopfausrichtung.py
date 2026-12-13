@@ -23,12 +23,13 @@
 from build123d import *
 import trimesh, numpy as np, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+GEH = os.path.join(HERE, '..', 'Gehaeuse')          # Gehaeuse-Skript und -STL
+sys.path.insert(0, GEH)
 import EPF9_Gehaeuse as e9
 from EPF9_Gehaeuse import v1, rr, cyl, tm, check
 
 # ---------------------------------------------------------------- Parameter
-SPL_PTS    = np.loadtxt(os.path.join(HERE, 'Wellenverzahnung25_Profil.csv'), delimiter=',')   # r 2,81..3,07
+SPL_PTS    = np.loadtxt(os.path.join(HERE, '..', 'Wellenverzahnung25_Profil.csv'), delimiter=',')   # r 2,81..3,07
 SPL_ROOT   = float(np.hypot(*SPL_PTS.T).max())
 SPL_Z0, SPL_Z1 = 2.8, 6.8         # Scheibe unten 0,2 ueber dem Bund, Verzahnung bis 0,2 ueber die Welle
 TUBE_R     = 3.5                  # Rohr um die Verzahnung (wie Notscheibe r 3,48)
@@ -186,7 +187,7 @@ if __name__ == '__main__':
                  ('EPF9_Rastschieber', Sp)):
         check(n, m)
     W = to_world(A)
-    H = trimesh.load(os.path.join(HERE, 'EPF9_Gehaeuse.stl'))
+    H = trimesh.load(os.path.join(GEH, 'EPF9_Gehaeuse.stl'))
     shaft = tm(cyl(0, 0, 2.96, 0, 6.6) + cyl(0, 0, 5.0, 0, 2.6) + cyl(0, 0, 7.5, 0, 1.5), 'shaft9')
     print('Ueberschneidungen (mm3, Soll 0):')
     for na, a, b in (('Kopf/Gehaeuse', W, H), ('Scheibe/Gehaeuse', D, H), ('Kopf/Scheibe', W, D),

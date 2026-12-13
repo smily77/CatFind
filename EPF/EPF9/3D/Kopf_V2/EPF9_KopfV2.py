@@ -11,11 +11,12 @@
 from build123d import *
 import trimesh, numpy as np, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+GEH = os.path.join(HERE, '..', 'Gehaeuse')          # Gehaeuse-Skript und -STL
+sys.path.insert(0, GEH)
 import EPF9_Gehaeuse as e9
 from EPF9_Gehaeuse import v1, cyl, tm, check
 
-SPL_PTS  = np.loadtxt(os.path.join(HERE, 'Wellenverzahnung25_Profil.csv'), delimiter=',')
+SPL_PTS  = np.loadtxt(os.path.join(HERE, '..', 'Wellenverzahnung25_Profil.csv'), delimiter=',')
 SPL_ROOT = float(np.hypot(*SPL_PTS.T).max())
 SPL_Z0, SPL_Z1 = 2.8, 6.8          # 0,2 ueber dem Bund, bis 0,2 ueber die Welle (Welle bis 6,6)
 DISC_R   = 10.3                    # Kamin innen 10,8 -> 0,5 Luft
@@ -57,7 +58,7 @@ if __name__ == '__main__':
     A.export(os.path.join(HERE, 'EPF9_V2_Kopfadapter.stl'))
     check('EPF9_V2_Wellenscheibe', D); check('EPF9_V2_Kopfadapter', A)
     W = to_world(A)
-    H = trimesh.load(os.path.join(HERE, 'EPF9_Gehaeuse.stl'))
+    H = trimesh.load(os.path.join(GEH, 'EPF9_Gehaeuse.stl'))
     shaft = tm(cyl(0, 0, 2.96, 0, 6.6) + cyl(0, 0, 5.0, 0, 2.6) + cyl(0, 0, 7.5, 0, 1.5), 'v2shaft')
     I = lambda a, b: trimesh.boolean.intersection([a, b], engine='manifold').volume
     rz = lambda m, d: (lambda w: (w.apply_transform(trimesh.transformations.rotation_matrix(np.radians(d), [0, 0, 1])), w)[1])(m.copy())
@@ -72,7 +73,7 @@ if __name__ == '__main__':
 
 def schnittbild():
     import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
-    H = trimesh.load(os.path.join(HERE, 'EPF9_Gehaeuse.stl')); D = trimesh.load(os.path.join(HERE, 'EPF9_V2_Wellenscheibe.stl'))
+    H = trimesh.load(os.path.join(GEH, 'EPF9_Gehaeuse.stl')); D = trimesh.load(os.path.join(HERE, 'EPF9_V2_Wellenscheibe.stl'))
     W = to_world(trimesh.load(os.path.join(HERE, 'EPF9_V2_Kopfadapter.stl')))
     S = tm(cyl(0, 0, 2.96, 0, 6.6) + cyl(0, 0, 5.0, 0, 2.6) + cyl(0, 0, 7.5, 0, 1.5), 'v2s')
     fig, axs = plt.subplots(1, 2, figsize=(15, 6))

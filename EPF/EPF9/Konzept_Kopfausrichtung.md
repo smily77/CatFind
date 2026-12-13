@@ -1,6 +1,6 @@
 # EPF9: Kopf im Feld ausrichten
 
-**Umgesetzt 2026-12-13 als Druckknopf-Raste, 15 Grad** (User-Entscheid; siehe `3D/README.md`).
+**Umgesetzt 2026-12-13 als Druckknopf-Raste, 15 Grad** (User-Entscheid; siehe `3D/Kopf/README.md`).
 Zwischenstand Madenschrauben-Klemmung verworfen: der User wollte einen Knopf zum Druecken.
 Wellenscheibe mit 24 Rasttaschen, Rastschieber mit 3 Zaehnen und Knopf links, Druckfeder rechts.
 Rueckmeldung User: Kopf lag nur auf -> wuerde kippen; Scheibe unten zu dick. Daher: Bajonett (3 ungleich verteilte

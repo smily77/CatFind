@@ -6,10 +6,11 @@ import sys, os, numpy as np, trimesh, matplotlib; matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 from matplotlib.patches import Circle, Wedge, Rectangle, Polygon as MPoly, FancyArrowPatch
-sys.path.insert(0, os.getcwd())
+HERE = os.path.dirname(os.path.abspath(__file__)); os.chdir(HERE)
+sys.path.insert(0, HERE)
 import EPF9_Kopfausrichtung as k
 
-H = trimesh.load('EPF9_Gehaeuse.stl'); D = trimesh.load('EPF9_Wellenscheibe.stl')
+H = trimesh.load(os.path.join(k.GEH, 'EPF9_Gehaeuse.stl')); D = trimesh.load('EPF9_Wellenscheibe.stl')
 A = k.to_world(trimesh.load('EPF9_Kopfadapter_Raste.stl'))
 S = trimesh.load('EPF9_Rastschieber.stl'); S.apply_translation([0, 0, k.SL_Z[0]])
 def dec(m, n=25000):
