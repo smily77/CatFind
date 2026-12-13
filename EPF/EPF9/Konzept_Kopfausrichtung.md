@@ -1,60 +1,67 @@
 # EPF9: Kopf im Feld ausrichten (Konzept, noch nicht umgesetzt)
 
-Stand 2026-12-13. Ausloeser: Die EPF2-Rettungsscheibe hat gezeigt, dass sich eine Zwischenscheibe auf dem
-Horn gut drucken laesst. Beim EPF9 dreht das DS-H008 nur **300 Grad**. 60 Grad bleiben tot, und wo dieser
-tote Winkel liegt, haengt davon ab, wie der Kopf auf dem Servo sitzt. Ein Servobus-Servo (ST3215, 360 Grad)
-hat dieses Problem nicht.
+Stand 2026-12-13, Fassung 2 nach Rueckmeldung des Users.
 
-## Was wirklich gebraucht wird
-- Die Software kennt die Ausrichtung des Turms schon: die Pose hat einen Heading-Wert (`myPose.heading`,
-  `EPFScan.h` rechnet Zielrichtungen damit um), dazu kommt der Pan-0-Offset. **Die Feinausrichtung macht
-  also die Software.**
-- Die Mechanik muss nur dafuer sorgen, dass der **tote Winkel (60 Grad) dorthin zeigt, wo nichts zu tun ist**
-  (Wand, Hecke, hinter dem Turm). Dafuer reicht eine Rasterung in Schritten von etwa 15 Grad: der Rest
-  (hoechstens +/-7,5 Grad) geht von der nutzbaren Breite ab, dann bleiben **mindestens 285 Grad**.
-- Ausrichten im Feld: Turm montieren, Servo einschalten (es haelt seine Mittelstellung = "0 Grad"),
-  Kopf loesen, in die gewuenschte Richtung drehen, festziehen. Kein Zerlegen, kein Horn abziehen.
+## Ausgangslage
+- Das DS-H008 dreht nur **300 Grad**. Wo die 60 Grad tote Zone liegt, haengt davon ab, wie der Kopf auf
+  dem Servo sitzt. Ein Servobus-Servo (ST3215, 360 Grad) hat dieses Problem nicht.
+- Die Feinausrichtung macht die Software: Pose-Heading (`myPose.heading`, `EPFScan.h`) und Pan-0-Offset.
+  Die Mechanik muss nur die tote Zone nach hinten legen (Wand, Hecke).
 
-## Moeglichkeiten
-| | Wie | Raster | Im Feld | Haelt sicher | Neuer Druck |
-|---|---|---|---|---|---|
-| A | Horn auf der Verzahnung (25 Zaehne) umstecken | 14,4 Grad | schlecht: Kopf ab, Hornschraube raus, Horn abziehen | ja | nein |
-| B | Kopf auf der Scheibe nur geklemmt (Reibung) | stufenlos | gut | Kunststoff setzt sich, kann bei einem Schlag rutschen | ja |
-| **C** | **Stirnverzahnung zwischen Scheibe und Kopf**, eine Mittelschraube | **15 Grad (24 Zaehne)** | **gut: Schraube 2-3 Umdrehungen loesen, Kopf anheben, drehen, festziehen** | **ja, formschluessig** | ja |
+## Vorgaben (User, 2026-12-13)
+1. **Kein Alu-Horn.** Eine selbst gedruckte Scheibe sitzt direkt auf der Verzahnung der Servowelle
+   (25 Zaehne) und wird mit **einer M3-Schraube in der Welle** gehalten. Die Form der Scheibe ist frei.
+2. **Nichts darf von oben bedient werden**: auf dem Kopf sitzen die Sensoren, die bleiben drauf.
+   Loesen und Festziehen muss **von der Seite** gehen.
+3. Raster 10 Grad ist gut (15 Grad ginge auch). **Eine geklemmte, einfach loesbare Loesung ist auch ok**,
+   2 Jahre Haltbarkeit reichen.
 
-A geht sofort und ohne Druck, ist aber muehsam und braucht Werkzeug am Horn. B wuerde rutschen, wenn
-der Kopf irgendwo anschlaegt, und waere danach unbemerkt verdreht. **Vorschlag: C.**
+## Vorschlag: Klemmring mit seitlicher Schraube (stufenlos)
+Weil Klemmen erlaubt ist, braucht es kein Raster: der Kopf laesst sich stufenlos drehen.
+Die verbleibende Abweichung traegt man ohnehin im Pose-Heading ein.
 
-## Vorschlag C im Detail
-**Scheibe** (fest auf dem Alu-Horn, wird einmal montiert):
-- Fuss Oe20,6 im Kamin (Kamin innen r 10,8 -> 0,5 Luft), sitzt auf dem Horn.
-- 4x M3 Senkkopf von oben in die Gewinde des Horns (r 7). Diese Schrauben verschwinden spaeter unter dem Kopf.
-- Oben, ueber dem Kamin (Kamin endet z 8,6, darueber 1 mm Luft), ein **Kranz Oe27** mit **24 Zaehnen**
-  auf der Oberseite (Ring r 9..13,5, Zahnhoehe ca. 1 mm, 90 Grad Flanken; Teilung aussen 3,5 mm, gut druckbar).
-  Der Kranz ragt ueber den Kamin hinaus und wirkt gleichzeitig als **Regendach** ueber dem Spalt zum Kamin.
-- In der Mitte ein **Gewindeeinsatz M4** (oder M3, siehe Fragen) und ein **Zentrierzapfen**.
-- Markierungen am Kranzrand alle 15 Grad, "0" auf der Servo-Mittelstellung.
+**Scheibe** (in der Werkstatt einmal montiert, danach nie mehr angefasst):
+- Unten Innenverzahnung 25 Zaehne auf der Welle (z 2,6..6,6), M3-Schraube von oben in die Welle,
+  Schraubenkopf versenkt in der Scheibe.
+- Unterer Teil Oe20,6 im Kamin (0,5 Luft zur Kaminwand), oben ein **Bund**, der ueber den Kamin
+  greift (Regendach, und der Kopf liegt darauf auf: traegt das Gewicht nach unten).
+- Darueber ein **runder Klemmzapfen** Oe18, ca. 6 hoch, aussen fein geriffelt (z.B. 72 Rillen 0,3 tief):
+  greift besser als glatter Kunststoff und rutscht auch dann nicht gleich, wenn die Klemmung nachlaesst.
+- Am Bundrand Striche alle 10 Grad, "0" = Servo-Mitte.
 
-**Kopf**:
-- Unterseite: Gegenverzahnung (24 Zaehne) und Zentrierbohrung fuer den Zapfen.
-- **Eine Mittelschraube** von oben durch das vorhandene Zugangsloch in den Einsatz (M4 x 16..20
-  Zylinderkopf). Die bisherigen 4 Hornschrauben im Kopf entfallen.
-- Strich am Kopf als Zeiger auf die Kranzmarken (zum Wiederfinden nach einem Umbau).
+**Kopf** (Unterseite neu, Oberseite mit den Sensoren bleibt wie das Template):
+- Unten ein **geschlitzter Klemmring** um den Zapfen (Bohrung Oe18,2, Schlitz 1,5).
+- **Eine M3-Schraube quer zum Schlitz** (tangential, Mutter oder Gewindeeinsatz auf der anderen Seite).
+  Erreichbar durch einen **waagrechten Kanal von der Kopfseite** her (Inbus 2,5 mm, lange Seite).
+  Seite siehe offene Punkte.
+- Zeigerstrich am Kopf gegenueber den Bundmarken.
 
-**Was sich am EPF9-Gehaeuse aendert**: nichts. Der Kopf wird nur etwa so hoch wie jetzt (Kranz statt
-Nabe im Kamin); das rechne ich beim Konstruieren genau nach.
+**Haltekraft (Abschaetzung)**: M3 mit ca. 400 N Klemmkraft auf Oe18 ergibt rund 3 Nm Reibmoment.
+Der Vergleich mit dem Haltemoment des DS-H008 (Datenblatt) steht noch aus; ist das Servo staerker,
+wird der Klemmzapfen groesser. Wenn sich der
+Kunststoff setzt, Schraube nachziehen (von der Seite).
 
 **Ablauf im Feld**
-1. Turm montieren, einschalten, Servo faehrt auf Mitte (150 Grad = "0").
-2. Mittelschraube 2-3 Umdrehungen loesen, Kopf 1,5 mm anheben, drehen, bis der tote Winkel nach hinten
-   zeigt, einrasten, festziehen.
-3. Richtung des Kopfes in der Pose eintragen (Heading wie bei EPF1, "Pose von Hand"). Fertig, die
-   Software rechnet die Restabweichung heraus.
+1. Turm montieren, einschalten, Servo faehrt auf Mitte (= "0").
+2. Seitliche Schraube 1-2 Umdrehungen loesen, Kopf drehen, bis die tote Zone nach hinten zeigt.
+3. Schraube anziehen, Richtung des Kopfes als Heading in die Pose eintragen.
 
-## Fragen an dich, bevor ich konstruiere
-1. **Raster**: 15 Grad (24 Zaehne, robust) oder 10 Grad (36 Zaehne, feiner, Zaehne kleiner)?
-2. **Mittelschraube**: M4 (fester, Einsatz Oe5,6) oder M3 (gleiche Teile wie ueberall)?
-3. **Horn beim EPF9**: sitzt es wie angenommen (Oberseite 7,1 ueber dem Servo, also 5,6 ueber dem Dach)?
-   Beim EPF2 war es hoeher als im Modell; am gedruckten EPF9 einmal messen: Abstand Hornoberseite - Dach.
-4. Soll derselbe Aufbau (Scheibe mit Kranz) spaeter auch fuer EPF2/EPF3 gelten? Dort braucht es ihn nicht
-   (360 Grad), aber dann waeren alle Koepfe gleich zu montieren.
+**Gehaeuse EPF9**: bleibt wie gedruckt. Der Kopf wird voraussichtlich 2..4 mm hoeher (Klemmring unter
+der Platte); das rechne ich beim Konstruieren nach.
+
+## Alternative, falls die Klemmung nicht haelt: Nonius-Raste (formschluessig, 10 Grad)
+- Bund der Scheibe mit 18 Kerben (alle 20 Grad, bei Oe24 ca. 4 mm Abstand, gut druckbar).
+- Im Kopf 2 waagrechte M3-Schrauben von der Seite, um 10 Grad versetzt zueinander: immer eine von beiden
+  trifft eine Kerbe. Ergibt 10-Grad-Schritte ohne feine Zaehne.
+- Laesst sich spaeter nachruesten (Kerben + Gewindeeinsaetze), ohne die Klemmung aufzugeben.
+
+## Offene Punkte
+1. **Verzahnung der Welle**: 25 Zaehne, Aussendurchmesser? Ich suche die Masse im STEP/Datenblatt
+   (DS-H008_1.pdf). Fuer den Druck plane ich eine kleine **Probe-Nabe** (nur die Innenverzahnung), um das
+   Uebermass einzustellen, bevor die ganze Scheibe gedruckt wird.
+2. **M3-Schraube in der Welle**: Laenge so, dass sie die Scheibe durchgreift und ca. 4 mm in der Welle sitzt.
+   Gewindetiefe in der Welle pruefe ich ebenfalls im STEP.
+3. Seite fuer den Schraubkanal: Der Kanal dreht mit dem Kopf mit. Vorne (0 Grad) zeigen die Sensoren hin,
+   hinten liegt die tote Zone und damit meist die Wand oder der Mast. Darum schlage ich eine **Seite des
+   Kopfes** vor (90 Grad zur Blickrichtung), dort ist nach dem Ausrichten praktisch immer Platz fuer den Inbus.
+   Links oder rechts? Und darf der Kanal eines der seitlichen Zubehoerloecher ersetzen?
