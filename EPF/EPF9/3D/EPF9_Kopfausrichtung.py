@@ -15,7 +15,7 @@
 #   Fuehrungsstift rechts drueckt den Rahmen nach links -> Zaehne greifen. Knopf druecken: Rahmen 2 mm nach
 #   rechts, Zaehne frei, Kopf drehbar. Gefuehrt wird der Rahmen links im Knopfloch, rechts mit dem Stift in
 #   einer Bohrung der rechten Kopfwand.
-# Probe: 3 kleine Naben mit verschieden engen Innenverzahnungen (1/2/3 Kerben = eng/mittel/weit).
+# Innenverzahnung: Kontur aus der EPF2-Rettungsscheibe des Users (Wellenverzahnung25_Profil.csv), auf der Welle bewaehrt.
 
 from build123d import *
 import trimesh, numpy as np, os, sys
@@ -25,10 +25,8 @@ import EPF9_Gehaeuse as e9
 from EPF9_Gehaeuse import v1, rr, cyl, tm, check
 
 # ---------------------------------------------------------------- Parameter
-SPL_N      = 25
-SPL_ROOT   = 3.10     # Zahngrund der Innenverzahnung (Welle aussen r 2,96)
-SPL_TIPS   = (2.80, 2.86, 2.92)   # Zahnspitzen innen: Probe eng / mittel / weit
-SPL_TIP    = SPL_TIPS[1]          # fuer die Scheibe (nach der Probe anpassen)
+SPL_PTS    = np.loadtxt(os.path.join(HERE, 'Wellenverzahnung25_Profil.csv'), delimiter=',')   # r 2,81..3,07
+SPL_ROOT   = float(np.hypot(*SPL_PTS.T).max())
 SPL_Z0, SPL_Z1 = 2.8, 6.8         # Scheibe unten 0,2 ueber dem Bund, Verzahnung bis 0,2 ueber die Welle
 FLOOR_Z1   = 9.0                  # Boden ueber der Welle (2,2 dick), Loch Oe3,4
 CB_R       = 3.2                  # Senkung Schraubenkopf (M3 Zylinderkopf Oe5,5) + Inbus, = Zentrierloch
@@ -60,17 +58,8 @@ SPR_IN     = 1.5                  # Federtasche im rechten Steg
 PIN_TIP    = WALL_IN + 0.75       # Stiftende eingerastet (Federanlage in der Wand)
 BOSS_X0    = 20.0                 # Federnocken an der rechten Wand
 
-def spline_profile(r_tip, r_root=SPL_ROOT, n=SPL_N):
-    pts = []
-    for k in range(n):
-        a = 2 * np.pi * k / n
-        pts.append((r_tip * np.cos(a), r_tip * np.sin(a)))
-        b = a + np.pi / n
-        pts.append((r_root * np.cos(b), r_root * np.sin(b)))
-    return Polygon(*pts, align=None)
-
-def spline_hole(r_tip, z0, z1):
-    h = Pos(0, 0, z0) * extrude(spline_profile(r_tip), z1 - z0)
+def spline_hole(z0, z1):
+    h = Pos(0, 0, z0) * extrude(Polygon(*[tuple(p) for p in SPL_PTS], align=None), z1 - z0)
     h += Pos(0, 0, z0 - 0.01) * Cone(SPL_ROOT + 0.4, SPL_ROOT, 0.41, align=(Align.CENTER, Align.CENTER, Align.MIN))
     return h
 
@@ -84,20 +73,10 @@ def disc():
         r0 = BAND_R - POCK_D
         d -= Rot(0, 0, a) * Pos((r0 + BAND_R + 1) / 2, 0, (POCK_Z[0] + POCK_Z[1]) / 2) * \
              Box(BAND_R + 1 - r0, POCK_W, POCK_Z[1] - POCK_Z[0])
-    d -= spline_hole(SPL_TIP, SPL_Z0, SPL_Z1)
+    d -= spline_hole(SPL_Z0, SPL_Z1)
     d -= cyl(0, 0, 1.7, SPL_Z1 - 0.01, FLOOR_Z1 + 0.01)
     d -= cyl(0, 0, CB_R, FLOOR_Z1, DISC_TOP + 1)
     return d
-
-def probe():
-    p = None
-    for i, t in enumerate(SPL_TIPS):
-        x = (i - 1) * 15.0
-        h = cyl(x, 0, 6.0, 0, 6.0) - (Pos(x, 0, 0) * spline_hole(t, 0, 4.0)) - cyl(x, 0, 1.7, 3.99, 6.01)
-        for k in range(i + 1):   # Kerben am Rand: 1 = eng, 2 = mittel, 3 = weit
-            h -= Pos(x + 6.0, (k - i / 2) * 2.0, 3.0) * Box(1.6, 0.8, 7)
-        p = h if p is None else p + h
-    return p
 
 # ---------------------------------------------------------------- Schieber (Weltlage, eingerastet)
 def box(x0, x1, y0, y1, z0, z1):
@@ -176,14 +155,13 @@ def inter(a, b):
     return trimesh.boolean.intersection([a, b], engine='manifold').volume
 
 if __name__ == '__main__':
-    D, P, A = tm(disc(), 'disc9'), tm(probe(), 'probe9'), adapter()
+    D, A = tm(disc(), 'disc9'), adapter()
     S0, S1, S2 = tm(slider(), 'sl0'), tm(slider(STROKE), 'sl1'), tm(slider(3.6), 'sl2')
     D.export(os.path.join(HERE, 'EPF9_Wellenscheibe.stl'))
-    P.export(os.path.join(HERE, 'EPF9_Probe_Wellennabe.stl'))
     A.export(os.path.join(HERE, 'EPF9_Kopfadapter_Raste.stl'))
     Sp = S0.copy(); Sp.apply_translation([0, 0, -SL_Z[0]])                 # flach aufs Bett
     Sp.export(os.path.join(HERE, 'EPF9_Rastschieber.stl'))
-    for n, m in (('EPF9_Wellenscheibe', D), ('EPF9_Probe_Wellennabe', P), ('EPF9_Kopfadapter_Raste', A),
+    for n, m in (('EPF9_Wellenscheibe', D), ('EPF9_Kopfadapter_Raste', A),
                  ('EPF9_Rastschieber', Sp)):
         check(n, m)
     W = to_world(A)

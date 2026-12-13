@@ -67,12 +67,12 @@ Ersetzt Alu-Horn und `EPF9_Kopfadapter.stl`. Skript `EPF9_Kopfausrichtung.py`; B
 
 | Datei | Teil | Druck |
 |---|---|---|
-| `EPF9_Probe_Wellennabe.stl` | 3 Naben mit Innenverzahnung 25 Zaehne, Kerben 1/2/3 = eng/mittel/weit (Zahnspitzen r 2,80/2,86/2,92) | **zuerst**, flach aufs Bett |
-| `EPF9_Wellenscheibe.stl` | Scheibe auf der Welle mit Rastkranz Oe28, 24 Taschen (Verzahnung = "mittel") | Unterseite aufs Bett |
+| `EPF9_Wellenscheibe.stl` | Scheibe auf der Welle mit Rastkranz Oe28, 24 Taschen | Unterseite aufs Bett |
 | `EPF9_Rastschieber.stl` | Rahmen mit Knopf, 3 Zaehnen und Fuehrungsstift | flach aufs Bett (wie im STL) |
 | `EPF9_Kopfadapter_Raste.stl` | Kopfadapter mit Zentrierzapfen, Federnocken, Knopfloch | Oberseite aufs Bett |
 
-- **Wellenscheibe**: Innenverzahnung 25 Zaehne auf der Welle (Passung aus der Probe: `SPL_TIP` anpassen),
+- **Wellenscheibe**: Innenverzahnung 25 Zaehne mit der Kontur der bewaehrten EPF2-Rettungsscheibe
+  (`Wellenverzahnung25_Profil.csv`, r 2,81..3,07, aus `../../EPF2/3D/EPF2_Rettungsscheibe.stl`), 4 mm lang,
   **M3 x 8 Zylinderkopf** von oben in die Welle. Im Kamin Oe20,6 (0,5 Luft), darueber 45-Grad-Kegel auf den
   Rastkranz Oe28 (z 12,8..17,8) mit 24 Taschen 2,6 x 1,6 (alle 15 Grad). Oberseite = Auflage des Kopfes.
 - **Kopf**: Platte liegt auf der Scheibe, Zentrierzapfen Oe6,1 steckt in der Schraubensenkung der Scheibe.
