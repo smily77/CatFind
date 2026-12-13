@@ -62,7 +62,7 @@ geht mit 0,89 mm Luft durch die Bohrung.
 PWM-Servo: kein Servobus, Signal direkt vom Stamp. Blockierstrom bis 5 A: der DC-DC 12 -> 5 V muss das liefern.
 
 ## Kopf im Feld ausrichten (2026-12-13, Konzept `../Konzept_Kopfausrichtung.md`)
-Ersetzt Alu-Horn und `EPF9_Kopfadapter.stl`. Skript `EPF9_Kopfausrichtung.py`, Bild `EPF9_Kopfausrichtung_Schnitt.png`.
+Ersetzt Alu-Horn und `EPF9_Kopfadapter.stl`. Skript `EPF9_Kopfausrichtung.py`, Bilder `EPF9_Kopfausrichtung_Schnitt.png` und `EPF9_Kopfausrichtung_Illustration.png` (Explosion, Schnitt, Funktion; Skript `EPF9_Kopfausrichtung_Illustration.py`).
 
 | Datei | Teil | Druck |
 |---|---|---|
