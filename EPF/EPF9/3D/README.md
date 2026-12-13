@@ -61,24 +61,32 @@ geht mit 0,89 mm Luft durch die Bohrung.
 ## Elektrik (nicht Teil des Gehaeuses)
 PWM-Servo: kein Servobus, Signal direkt vom Stamp. Blockierstrom bis 5 A: der DC-DC 12 -> 5 V muss das liefern.
 
-## Kopf im Feld ausrichten (2026-12-13, Konzept `../Konzept_Kopfausrichtung.md`)
-Ersetzt Alu-Horn und `EPF9_Kopfadapter.stl`. Skript `EPF9_Kopfausrichtung.py`, Bilder `EPF9_Kopfausrichtung_Schnitt.png` und `EPF9_Kopfausrichtung_Illustration.png` (Explosion, Schnitt, Funktion; Skript `EPF9_Kopfausrichtung_Illustration.py`).
+## Kopf im Feld ausrichten (2026-12-13, Konzept `../Konzept_Kopfausrichtung.md`): Druckknopf-Raste 15 Grad
+Ersetzt Alu-Horn und `EPF9_Kopfadapter.stl`. Skript `EPF9_Kopfausrichtung.py`; Bilder `EPF9_Kopfausrichtung_Illustration.png`
+(Explosion, Schnitt, Funktion) und `EPF9_Kopfausrichtung_Schnitt.png`, erzeugt mit `EPF9_Kopfausrichtung_Illustration.py`.
 
 | Datei | Teil | Druck |
 |---|---|---|
 | `EPF9_Probe_Wellennabe.stl` | 3 Naben mit Innenverzahnung 25 Zaehne, Kerben 1/2/3 = eng/mittel/weit (Zahnspitzen r 2,80/2,86/2,92) | **zuerst**, flach aufs Bett |
-| `EPF9_Wellenscheibe.stl` | Scheibe auf der Welle, Oe20,6, z 2,8..16,0 (Verzahnung = "mittel") | Unterseite aufs Bett |
-| `EPF9_Kopfadapter_Klemmung.stl` | Kopfadapter mit Bohrung Oe20,9 und seitlicher Klemmung | Oberseite aufs Bett |
+| `EPF9_Wellenscheibe.stl` | Scheibe auf der Welle mit Rastkranz Oe28, 24 Taschen (Verzahnung = "mittel") | Unterseite aufs Bett |
+| `EPF9_Rastschieber.stl` | Rahmen mit Knopf, 3 Zaehnen und Fuehrungsstift | flach aufs Bett (wie im STL) |
+| `EPF9_Kopfadapter_Raste.stl` | Kopfadapter mit Zentrierzapfen, Federnocken, Knopfloch | Oberseite aufs Bett |
 
-- **Wellenscheibe**: Die Welle ist im STEP ohne Zaehne (Oe5,92); die Passung kommt aus der Probe. Passt
-  eine andere Probe-Nabe besser, `SPL_TIP` im Skript auf deren Wert setzen und neu erzeugen.
-  Befestigung **M3 x 8 Zylinderkopf** von oben in die Welle (Boden 2,2 dick, 5,6 mm in der Welle).
-- **Kopf**: Platte liegt auf der Scheibe auf (z 16,0), Ring um die Scheibe ab z 9,6 (1 mm ueber dem Kamin).
-  **Madenschraube M3 x 8** (Flachspitze) in einem waagrechten **Gewindeeinsatz M3 x 3 x 4,6** auf der +x-Seite,
-  drueckt die Scheibe gegen die Gegenseite der Bohrung. Zugang mit **Inbus 1,5** durch ein Loch Oe6 in der
-  rechten Kopfwand (+x) auf z 12,8. Unterhalb der Platte, keines der Zubehoerloecher ist betroffen.
-  Keine Schraubenloecher mehr oben im Kopf.
-- Haltemoment geschaetzt ~3 Nm (M3 ~500 N, Reibung auf beiden Seiten), DS-H008 Stillstand ~2,3 Nm
-  (Datenblatt Hersteller 22-24 kg cm). Setzt sich der Kunststoff, nachziehen.
-- Gesamthoehe 79,7 (vorher 76,3). Kollisionspruefung Kopf/Gehaeuse/Scheibe 0, Kopf dreht frei ueber 360 Grad
-  (Schirmrand innen 23,2 > Kabelroehrchen aussen 20,0).
+- **Wellenscheibe**: Innenverzahnung 25 Zaehne auf der Welle (Passung aus der Probe: `SPL_TIP` anpassen),
+  **M3 x 8 Zylinderkopf** von oben in die Welle. Im Kamin Oe20,6 (0,5 Luft), darueber 45-Grad-Kegel auf den
+  Rastkranz Oe28 (z 12,8..17,8) mit 24 Taschen 2,6 x 1,6 (alle 15 Grad). Oberseite = Auflage des Kopfes.
+- **Kopf**: Platte liegt auf der Scheibe, Zentrierzapfen Oe6,1 steckt in der Schraubensenkung der Scheibe.
+  Keine Loecher oben, kein Zubehoerloch betroffen.
+- **Rastschieber** unter der Platte, rund um den Rastkranz. Rechts (+x) 3 Zaehne (in drei Taschen, je 15 Grad
+  versetzt), links der **Knopf durch die linke Kopfwand** (steht 2 mm vor). Eine **Druckfeder Da 4, L0 10,
+  Blocklaenge < 4** auf dem Fuehrungsstift rechts drueckt den Schieber nach links (eingerastet 8 mm lang,
+  gedrueckt 6). Fuehrung: links im Knopfloch, rechts Stift Oe3 in der Bohrung der rechten Wand.
+- **Bedienung**: Knopf druecken und halten (2 mm, dann buendig), Kopf drehen, loslassen -> rastet ein.
+  Spiel ca. +/-0,9 Grad. Zahnlast bei 2,3 Nm (DS-H008 Stillstand) ca. 12 MPa Scherung auf 3 Zaehne.
+- **Montage**: Kopf umgedreht hinlegen, Feder in die Tasche des Federnockens, Schieber mit dem Stift voran
+  in die Feder und die Wandbohrung, ca. 3,6 mm nach rechts druecken, bis der Knopf innen an der linken Wand
+  vorbeigeht, absenken, loslassen. Dann Kopf auf die Scheibe setzen (Knopf gedrueckt halten, bis die Zaehne
+  ueber einer Tasche stehen).
+- Gesamthoehe 81,5 (vorher 76,3). Kollisionspruefung 0: Kopf/Gehaeuse/Scheibe, Schieber eingerastet und
+  gedrueckt gegen Kopf und Scheibe (auch Scheibe 7,5 Grad verdreht); eingerastet sperrt die Raste.
+- Kabel vom Roehrchen zum Pogo: unter dem Schieber (frei bis z 14) seitlich nach hinten fuehren.

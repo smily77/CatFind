@@ -1,10 +1,8 @@
 # EPF9: Kopf im Feld ausrichten
 
-**Umgesetzt 2026-12-13** als Madenschrauben-Klemmung (siehe `3D/README.md`, Abschnitt Kopf im Feld ausrichten).
-Abweichungen vom Vorschlag unten: statt geschlitztem Klemmring eine **radiale Madenschraube** von der Seite
-(ein geschlitzter Ring waere oben fest an der Platte und liesse sich kaum zusammenziehen; ein abgetrennter
-Ring waere nicht ohne Stuetzen druckbar). Keine Riffelung, keine Marken (nicht sichtbar unter dem Kopf).
-Der Zugang liegt unterhalb der Platte, kein Zubehoerloch musste weichen.
+**Umgesetzt 2026-12-13 als Druckknopf-Raste, 15 Grad** (User-Entscheid; siehe `3D/README.md`).
+Zwischenstand Madenschrauben-Klemmung verworfen: der User wollte einen Knopf zum Druecken.
+Wellenscheibe mit 24 Rasttaschen, Rastschieber mit 3 Zaehnen und Knopf links, Druckfeder rechts.
 
 Stand 2026-12-13, Fassung 2 nach Rueckmeldung des Users.
 

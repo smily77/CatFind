@@ -1,43 +1,36 @@
-# Illustration Kopfausrichtung EPF9 (Explosion, Schnitt, Funktionsschema) -> EPF9_Kopfausrichtung_Illustration.png
-# Aufruf aus diesem Ordner: uv run --python 3.12 --with build123d --with trimesh --with manifold3d --with shapely --with matplotlib --with networkx --with scipy --with rtree --with fast-simplification EPF9_Kopfausrichtung_Illustration.py
+# Illustration Kopfausrichtung EPF9 (Druckknopf-Raste): Explosion, Schnitt, Funktionsschema
+#   -> EPF9_Kopfausrichtung_Illustration.png, dazu Schnitte -> EPF9_Kopfausrichtung_Schnitt.png
+# Aufruf aus diesem Ordner (nach EPF9_Kopfausrichtung.py):
+#   uv run --python 3.12 --with build123d --with trimesh --with manifold3d --with shapely --with matplotlib --with networkx --with scipy --with rtree --with fast-simplification EPF9_Kopfausrichtung_Illustration.py
 import sys, os, numpy as np, trimesh, matplotlib; matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
-from matplotlib.patches import Circle, FancyArrowPatch, Wedge, Rectangle, Polygon as MPoly
+from matplotlib.patches import Circle, Wedge, Rectangle, Polygon as MPoly, FancyArrowPatch
 sys.path.insert(0, os.getcwd())
 import EPF9_Kopfausrichtung as k
+
 H = trimesh.load('EPF9_Gehaeuse.stl'); D = trimesh.load('EPF9_Wellenscheibe.stl')
-A = k.to_world(trimesh.load('EPF9_Kopfadapter_Klemmung.stl'))
-for m in (H, A): print(len(m.faces))
+A = k.to_world(trimesh.load('EPF9_Kopfadapter_Raste.stl'))
+S = trimesh.load('EPF9_Rastschieber.stl'); S.apply_translation([0, 0, k.SL_Z[0]])
 def dec(m, n=25000):
     try: return m.simplify_quadric_decimation(face_count=n) if len(m.faces) > n else m
     except Exception: return m
 H, A = dec(H), dec(A)
-cyl = lambda r, h, z0=0, ax=(0,0,1), c=(0,0,0): _cyl(r, h, z0, ax, c)
-def _cyl(r, h, z0, ax, c):
-    m = trimesh.creation.cylinder(radius=r, height=h, sections=32)
-    m.apply_translation([0, 0, z0 + h / 2])
-    if ax != (0,0,1): m.apply_transform(trimesh.geometry.align_vectors([0,0,1], ax))
-    m.apply_translation(c); return m
-servo = trimesh.util.concatenate([cyl(2.96, 6.6), cyl(5, 2.6), cyl(7.5, 1.5)])
-# Madenschraube + Einsatz (waagrecht, +x) und Inbus
-def xcyl(r, x0, x1, z):
+def zcyl(r, z0, z1):
+    m = trimesh.creation.cylinder(radius=r, height=z1 - z0, sections=32); m.apply_translation([0, 0, (z0 + z1) / 2]); return m
+def xcyl(r, x0, x1, z, y=0.0):
     m = trimesh.creation.cylinder(radius=r, height=x1 - x0, sections=24)
     m.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [0, 1, 0]))
-    m.apply_translation([(x0 + x1) / 2, 0, z]); return m
-def setparts(dz=0, dx=0):
-    s = xcyl(1.5, k.DISC_R + dx, k.DISC_R + 8 + dx, k.SET_Z + dz)
-    i = xcyl(2.3, k.BOSS_X1 - k.INS_L + dx * 0.6, k.BOSS_X1 + dx * 0.6, k.SET_Z + dz)
-    return s, i
-def key(x0, z):
-    a = xcyl(0.75, x0, x0 + 30, z)
-    b = trimesh.creation.cylinder(radius=0.75, height=12, sections=12); b.apply_translation([x0 + 30, 0, z + 6])
-    return trimesh.util.concatenate([a, b])
+    m.apply_translation([(x0 + x1) / 2, y, z]); return m
+servo = trimesh.util.concatenate([zcyl(2.96, 0, 6.6), zcyl(5, 0, 2.6), zcyl(7.5, 0, 1.5)])
+spring_x0 = k.XR0 + k.SL_T - k.SPR_IN
+def spring(dx=0.0, x1=k.PIN_TIP):
+    return xcyl(2.0, spring_x0 + dx, x1, k.PIN_Z)
+
 L = np.array([0.4, -0.7, 0.6]); L /= np.linalg.norm(L)
 SCENE = []
-def draw(ax, m, col, alpha=1.0):
-    if m is None or len(m.faces) == 0: return
-    SCENE.append((m, col))
+def draw(m, col):
+    if m is not None and len(m.faces): SCENE.append((m, col))
 def flush(ax):
     tris, cols = [], []
     for m, col in SCENE:
@@ -46,63 +39,102 @@ def flush(ax):
         tris.append(m.triangles); cols.append(np.c_[sh[:, None] * c, np.ones(len(sh))])
     ax.add_collection3d(Poly3DCollection(np.concatenate(tris), facecolors=np.concatenate(cols), linewidths=0))
     SCENE.clear()
-def cut(m, n=(0, 1, 0)):
-    try: return m.slice_plane([0, 0, 0], list(n), cap=True)
-    except Exception: return m.slice_plane([0, 0, 0], list(n))
+def cut(m, n=(0, 1, 0), o=(0, 0, 0)):
+    try: return m.slice_plane(list(o), list(n), cap=True)
+    except Exception: return m.slice_plane(list(o), list(n))
+def mv(m, d):
+    w = m.copy(); w.apply_translation(d); return w
 def setup(ax, lim, elev, azim, title):
     (x0, x1), (y0, y1), (z0, z1) = lim
     ax.set_xlim(x0, x1); ax.set_ylim(y0, y1); ax.set_zlim(z0, z1)
     ax.set_box_aspect((x1 - x0, y1 - y0, z1 - z0)); ax.view_init(elev, azim); ax.set_axis_off()
     ax.set_title(title, fontsize=13)
-GH, GD, GA, GS, GI, GK, GV = '#9aa4ad', '#d9534f', '#4caf50', '#f0ad4e', '#c8a24a', '#337ab7', '#7a5cff'
-fig = plt.figure(figsize=(22, 12))
+GH, GD, GA, GS, GF, GV = '#9aa4ad', '#d9534f', '#4caf50', '#f0ad4e', '#337ab7', '#7a5cff'
+Hc = H.slice_plane([0, 0, -20], [0, 0, 1])
+
+fig = plt.figure(figsize=(24, 12))
 # 1) Explosion
 ax = fig.add_subplot(1, 3, 1, projection='3d')
-Hc = H.slice_plane([0, 0, -20], [0, 0, 1])  # nur oberer Teil des Gehaeuses
-draw(ax, cut(Hc), GH); draw(ax, cut(servo), GV)
-Dx = D.copy(); Dx.apply_translation([0, 0, 14]); draw(ax, cut(Dx), GD)
-scr = cyl(1.5, 8, 9.0 - 8 + 14 + 22); draw(ax, scr, '#444444')  # Zentralschraube ueber der Scheibe
-Ax = A.copy(); Ax.apply_translation([0, 0, 34]); draw(ax, cut(Ax), GA)
-s, i = setparts(dz=34, dx=14); draw(ax, s, GS); draw(ax, i, GI)
-flush(ax); setup(ax, ((-40, 45), (-35, 35), (-20, 72)), 15, -70, '1  Teile (Kopf aufgeschnitten)')
-for txt, p, c in (('Gehaeuse mit Kamin', (-62, 0, 0), 'k'), ('Servowelle\n25 Zaehne (violett)', (-62, 0, -14), '#7a5cff'),
-               ('Wellenscheibe', (-62, 0, 22), GD), ('M3x8 in die Welle', (-62, 0, 34), '#444444'),
-               ('Kopfadapter (Sensoren oben)', (-62, 0, 66), GA), ('Madenschraube M3x8\n+ Gewindeeinsatz', (34, 0, 56), '#b07800')):
+draw(cut(Hc), GH); draw(cut(servo), GV)
+draw(cut(mv(D, [0, 0, 12])), GD)
+draw(mv(zcyl(1.5, 0, 8), [0, 0, 9 + 12 + 14]), '#444444')
+draw(mv(S, [0, 0, 26]), GS); draw(mv(spring(), [0, 0, 26]), GF)
+draw(cut(mv(A, [0, 0, 40])), GA)
+flush(ax); setup(ax, ((-40, 45), (-35, 35), (-20, 78)), 15, -70, '1  Teile (Kopf und Scheibe aufgeschnitten)')
+for txt, p, c in (('Gehaeuse mit Kamin', (-66, 0, 0), 'k'), ('Servowelle 25 Zaehne', (-66, 0, -12), GV),
+                  ('Wellenscheibe\nmit 24 Rasttaschen', (-66, 0, 22), GD), ('M3x8 in die Welle', (-66, 0, 36), '#444444'),
+                  ('Rastschieber mit Knopf\nund 3 Zaehnen', (-66, 0, 48), '#b07800'), ('Druckfeder', (34, 0, 50), GF),
+                  ('Kopfadapter (Sensoren oben)', (-66, 0, 74), GA)):
     ax.text(*p, txt, fontsize=11, color=c)
-# 2) zusammengebaut, Schnitt
+# 2) zusammengebaut, Schnitt durch die Achse (x-z), Blick von -y
 ax = fig.add_subplot(1, 3, 2, projection='3d')
-draw(ax, cut(Hc), GH); draw(ax, cut(servo), GV); draw(ax, cut(D), GD); draw(ax, cut(A), GA)
-s, i = setparts(); draw(ax, s, GS); draw(ax, i, GI); draw(ax, key(26, k.SET_Z), GK)
-flush(ax); setup(ax, ((-45, 60), (-35, 35), (-20, 36)), 12, -80, '2  Zusammengebaut (Schnitt)')
-ax.text(28, 0, k.SET_Z + 16, 'Inbus 1,5\ndurch die Kopfwand', fontsize=11, color=GK)
-ax.text(-62, 0, 30, 'Kopfplatte liegt\nauf der Scheibe', fontsize=11, color=GA)
-ax.text(-62, 0, 4, 'Scheibe sitzt fest\nauf der Welle', fontsize=11, color=GD)
-# 3) Funktionsschema von oben
-ax = fig.add_subplot(1, 3, 3)
-ax.add_patch(Wedge((0, 0), 32, 240, 300, color='#dddddd'))
-ax.text(0, -27, 'tote Zone 60 Grad\n(nach hinten legen)', ha='center', fontsize=11)
-ax.add_patch(Rectangle((-24.75, -29.84), 49.5, 59.68, fill=False, lw=2, ec=GA))
-ax.add_patch(Circle((0, 0), k.RING_RO, fc='#e8f5e9', ec=GA, lw=1.5))
-ax.add_patch(Rectangle((k.RING_RO - 1, -3.5), k.BOSS_X1 - k.RING_RO + 1, 7, fc='#e8f5e9', ec=GA))
-ax.add_patch(Circle((0, 0), k.BORE_R, fc='white', ec=GA))
-ax.add_patch(Circle((-0.15, 0), k.DISC_R, fc='#f8d7d6', ec=GD, lw=1.5))
-ax.add_patch(Circle((-0.15, 0), 2.96, fc=GV, ec=GV))
-ax.add_patch(Rectangle((k.DISC_R, -1.5), 8, 3, fc=GS, ec='k'))
-ax.add_patch(Rectangle((k.BOSS_X1 - k.INS_L, -2.05), k.INS_L, 4.1, fill=False, ec=GI, lw=2))
-ax.add_patch(Rectangle((k.DISC_R + 8, -0.75), 14, 1.5, fc=GK, ec=GK))
-ax.annotate('', (k.DISC_R + 0.2, 5.5), (k.DISC_R + 6, 5.5), arrowprops=dict(arrowstyle='->', lw=2, color='k'))
-ax.text(k.DISC_R + 0.5, 6.5, 'drueckt', fontsize=10)
-ax.annotate('', (-k.DISC_R - 2.5, 2.5), (-k.DISC_R - 0.3, 0.3), arrowprops=dict(arrowstyle='<-', lw=2, color='k'))
-ax.text(-k.DISC_R - 9.5, 3.5, 'Gegenlager', fontsize=10)
-ax.add_patch(FancyArrowPatch((15, 18), (-15, 18), connectionstyle='arc3,rad=0.45', arrowstyle='<->', mutation_scale=22, lw=2, color='#555'))
-ax.text(0, 24.5, 'Schraube lose: Kopf frei drehbar', ha='center', fontsize=11)
-ax.annotate('', (0, 29.8 + 6), (0, 29.8), arrowprops=dict(arrowstyle='->', lw=2.5, color=GA))
-ax.text(1.5, 33, 'Blickrichtung Sensoren = 0 Grad', fontsize=11, color=GA)
-ax.text(25.5, -4, 'Inbus 1,5\n(rechte Seite)', fontsize=10, color=GK)
-ax.set_xlim(-34, 44); ax.set_ylim(-34, 40); ax.set_aspect('equal'); ax.axis('off')
-ax.set_title('3  Funktion (von oben, Hoehe Madenschraube)', fontsize=13)
-ax.text(-34, -40, '1. Einschalten: Servo faehrt auf Mitte.\n2. Madenschraube 1-2 Umdrehungen loesen (Inbus von rechts).\n'
-        '3. Kopf drehen, bis die tote Zone nach hinten zeigt.\n4. Festziehen, Richtung als Heading in die Pose eintragen.',
-        fontsize=11, va='top')
-fig.suptitle('EPF9: Kopf im Feld ausrichten - Wellenscheibe + seitliche Madenschrauben-Klemmung', fontsize=15)
-plt.tight_layout(); plt.savefig('EPF9_Kopfausrichtung_Illustration.png', dpi=80, bbox_inches='tight')
+draw(cut(Hc), GH); draw(cut(servo), GV); draw(cut(D), GD); draw(cut(S), GS); draw(cut(spring()), GF); draw(cut(A), GA)
+flush(ax); setup(ax, ((-45, 45), (-35, 35), (-20, 34)), 12, -80, '2  Zusammengebaut (Schnitt)')
+ax.text(-62, 0, 20, 'Knopf\n(linke Kopfseite)', fontsize=11, color='#b07800')
+ax.text(30, 0, 30, 'Feder drueckt den\nSchieber nach links', fontsize=11, color=GF)
+ax.text(-75, 0, 4, 'Scheibe sitzt fest\nauf der Welle', fontsize=11, color=GD)
+
+# 3) Funktion von oben, zwei Zustaende
+def schema(ax, shift, title):
+    ax.add_patch(Rectangle((-24.75, -29.84), 49.5, 59.68, fill=False, lw=2, ec=GA))
+    # Schieber
+    z = shift
+    xl0, xl1, xr0, xr1 = k.XL1 - k.SL_T + z, k.XL1 + z, k.XR0 + z, k.XR0 + k.SL_T + z
+    y0, y1 = k.YS0, k.YS0 + k.SL_T
+    outer = Rectangle((xl0, -y1), xr1 - xl0, 2 * y1, fc='#fbe3bf', ec='#b07800', lw=1.2)
+    ax.add_patch(outer)
+    ax.add_patch(Rectangle((xl1, -y0), xr0 - xl1, 2 * y0, fc='white', ec='none', zorder=2))
+    ax.add_patch(Circle((0, 0), k.BAND_R, fc='#f8d7d6', ec=GD, lw=1.2, zorder=3))
+    for i in range(k.N_POCK):
+        a = 2 * np.pi * i / k.N_POCK; c, s = np.cos(a), np.sin(a)
+        r0, r1, w = k.BAND_R - k.POCK_D, k.BAND_R + 0.05, k.POCK_W / 2
+        ax.add_patch(MPoly([(r0 * c + w * s, r0 * s - w * c), (r1 * c + w * s, r1 * s - w * c),
+                            (r1 * c - w * s, r1 * s + w * c), (r0 * c - w * s, r0 * s + w * c)], fc='white', ec=GD, lw=0.6, zorder=4))
+    ax.add_patch(Circle((0, 0), 2.96, fc=GV, ec=GV, zorder=5))
+    # Rahmen-Innenraum ausserhalb der Scheibe "leer" zeichnen: nur Kontur
+    ax.add_patch(Rectangle((xl1, -y0), xr0 - xl1, 2 * y0, fc='none', ec='#b07800', lw=1.2, zorder=6))
+    for y, xt in k.TEETH:
+        ax.add_patch(Rectangle((xt + z, y - k.TOOTH_W / 2), xr0 - xt, k.TOOTH_W, fc='#f0ad4e', ec='#b07800', zorder=7))
+    ax.add_patch(Rectangle((-k.WALL_OUT - k.BTN_OUT + z, -k.BTN_W / 2), k.WALL_OUT + k.BTN_OUT + xl0, k.BTN_W, fc='#f0ad4e', ec='#b07800', zorder=7))
+    ax.add_patch(Rectangle((xr1 - k.SPR_IN, -0.4), k.PIN_TIP + z - xr1 + k.SPR_IN, 0.8, fc='#b07800', ec='#b07800', zorder=7))
+    xs = np.linspace(xr1 - k.SPR_IN, k.PIN_TIP, 60)
+    ax.plot(xs, 2.0 * np.sign(np.sin((xs - xs[0]) / (xs[-1] - xs[0]) * 7 * 2 * np.pi)), color=GF, lw=1.5, zorder=8)
+    ax.set_xlim(-34, 34); ax.set_ylim(-34, 36); ax.set_aspect('equal'); ax.axis('off'); ax.set_title(title, fontsize=12)
+
+gs = fig.add_gridspec(2, 3)
+ax = fig.add_subplot(gs[0, 2]); schema(ax, 0.0, '3a  eingerastet: 3 Zaehne in den Taschen, Kopf fest')
+ax.annotate('', (-15, 31), (15, 31), arrowprops=dict(arrowstyle='-', lw=0))
+ax.annotate('', (0, 35), (0, 29.8), arrowprops=dict(arrowstyle='->', lw=2.5, color=GA))
+ax.text(1.5, 32.5, 'Blickrichtung Sensoren = 0 Grad', fontsize=10, color=GA)
+ax.annotate('Feder', (21, 2), (24, 10), fontsize=10, color=GF, arrowprops=dict(arrowstyle='->', color=GF))
+ax.text(-33, -33, 'Knopf steht 2 mm vor', fontsize=10, color='#b07800')
+ax = fig.add_subplot(gs[1, 2]); schema(ax, k.STROKE, '3b  Knopf gedrueckt: Zaehne frei, Kopf drehbar')
+ax.annotate('', (-22.5, 0), (-31, 0), arrowprops=dict(arrowstyle='->', lw=3, color='k'))
+ax.text(-34, 3, 'druecken', fontsize=11)
+ax.add_patch(FancyArrowPatch((12, 20), (-12, 20), connectionstyle='arc3,rad=0.45', arrowstyle='<->', mutation_scale=20, lw=2, color='#555'))
+ax.text(0, 26, 'in 15-Grad-Schritten drehen', ha='center', fontsize=10)
+fig.text(0.68, 0.015, '1. Einschalten: Servo faehrt auf Mitte.   2. Knopf links druecken und halten.   '
+         '3. Kopf drehen, bis die tote Zone nach hinten zeigt.\n4. Loslassen: rastet in der naechsten Tasche ein '
+         '(evtl. etwas hin und her drehen).   5. Richtung als Heading in die Pose eintragen.', fontsize=11, ha='center')
+fig.suptitle('EPF9: Kopf im Feld ausrichten - Wellenscheibe mit 24 Rasttaschen + Druckknopf-Rastschieber', fontsize=15)
+plt.tight_layout(rect=(0, 0.05, 1, 0.97)); plt.savefig('EPF9_Kopfausrichtung_Illustration.png', dpi=75, bbox_inches='tight')
+plt.close()
+
+# Schnitte (Linien)
+servo2 = servo
+fig, axs = plt.subplots(1, 3, figsize=(21, 7))
+cfg = (([0, 1, 0], [0, 0, 0], 0, 'Schnitt y=0 (x nach rechts): Knopf links, Feder rechts'),
+       ([1, 0, 0], [0, 0, 0], 1, 'Schnitt x=0 (y nach rechts)'),
+       ([0, 0, 1], [0, 0, (k.TOOTH_Z[0] + k.TOOTH_Z[1]) / 2], None, 'Draufsicht Schnitt z=%.1f (Hoehe Zaehne)' % ((k.TOOTH_Z[0] + k.TOOTH_Z[1]) / 2)))
+for ax, (n, o, idx, lab) in zip(axs, cfg):
+    for m, col in ((H, 'k'), (servo2, 'm'), (D, 'r'), (A, 'g'), (S, '#d58512')):
+        s = m.section(plane_origin=o, plane_normal=n)
+        if s is None: continue
+        for e in [s.vertices[l.points] for l in s.entities]:
+            if idx is None: ax.plot(e[:, 0], e[:, 1], color=col, lw=0.8)
+            else: ax.plot(e[:, idx], e[:, 2], color=col, lw=0.8)
+    ax.set_aspect('equal'); ax.grid(alpha=.3); ax.set_title(lab)
+    if idx is None: ax.set_xlim(-32, 32); ax.set_ylim(-32, 32)
+    else: ax.set_xlim(-32, 32); ax.set_ylim(-6, 34)
+fig.suptitle('EPF9 Druckknopf-Raste: Gehaeuse (schwarz), Welle (magenta), Wellenscheibe (rot), Kopfadapter (gruen), Rastschieber (orange)')
+plt.tight_layout(); plt.savefig('EPF9_Kopfausrichtung_Schnitt.png', dpi=75)
