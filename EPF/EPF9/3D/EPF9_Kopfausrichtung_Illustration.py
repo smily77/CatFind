@@ -62,16 +62,16 @@ draw(mv(S, [0, 0, 26]), GS); draw(mv(spring(), [0, 0, 26]), GF)
 draw(cut(mv(A, [0, 0, 40])), GA)
 flush(ax); setup(ax, ((-40, 45), (-35, 35), (-20, 78)), 15, -70, '1  Teile (Kopf und Scheibe aufgeschnitten)')
 for txt, p, c in (('Gehaeuse mit Kamin', (-66, 0, 0), 'k'), ('Servowelle 25 Zaehne', (-66, 0, -12), GV),
-                  ('Wellenscheibe\nmit 24 Rasttaschen', (-66, 0, 22), GD), ('M3x8 in die Welle', (-66, 0, 36), '#444444'),
+                  ('Wellenscheibe: Rohr auf der Welle,\n24 Rasttaschen, Nut + 3 Kerben', (-66, 0, 22), GD), ('M3x8 in die Welle', (-66, 0, 36), '#444444'),
                   ('Rastschieber mit Knopf\nund 3 Zaehnen', (-66, 0, 48), '#b07800'), ('Druckfeder', (34, 0, 50), GF),
-                  ('Kopfadapter (Sensoren oben)', (-66, 0, 74), GA)):
+                  ('Kopfadapter mit 3 Haken\n(Sensoren oben)', (-66, 0, 74), GA)):
     ax.text(*p, txt, fontsize=11, color=c)
 # 2) zusammengebaut, Schnitt durch die Achse (x-z), Blick von -y
 ax = fig.add_subplot(1, 3, 2, projection='3d')
 draw(cut(Hc), GH); draw(cut(servo), GV); draw(cut(D), GD); draw(cut(S), GS); draw(cut(spring()), GF); draw(cut(A), GA)
 flush(ax); setup(ax, ((-45, 45), (-35, 35), (-20, 34)), 12, -80, '2  Zusammengebaut (Schnitt)')
 ax.text(-62, 0, 20, 'Knopf\n(linke Kopfseite)', fontsize=11, color='#b07800')
-ax.text(30, 0, 30, 'Feder drueckt den\nSchieber nach links', fontsize=11, color=GF)
+ax.text(30, 0, 30, 'Feder drueckt den\nSchieber nach links\nHaken greifen in die Nut', fontsize=11, color=GF)
 ax.text(-75, 0, 4, 'Scheibe sitzt fest\nauf der Welle', fontsize=11, color=GD)
 
 # 3) Funktion von oben, zwei Zustaende
@@ -113,7 +113,7 @@ ax.annotate('', (-22.5, 0), (-31, 0), arrowprops=dict(arrowstyle='->', lw=3, col
 ax.text(-34, 3, 'druecken', fontsize=11)
 ax.add_patch(FancyArrowPatch((12, 20), (-12, 20), connectionstyle='arc3,rad=0.45', arrowstyle='<->', mutation_scale=20, lw=2, color='#555'))
 ax.text(0, 26, 'in 15-Grad-Schritten drehen', ha='center', fontsize=10)
-fig.text(0.68, 0.015, '1. Einschalten: Servo faehrt auf Mitte.   2. Knopf links druecken und halten.   '
+fig.text(0.68, 0.015, 'Montage: Kopf in der einzigen Stellung, in der die 3 Haken ueber den Kerben stehen, mit gedruecktem Knopf aufsetzen und drehen.\n1. Einschalten: Servo faehrt auf Mitte.   2. Knopf links druecken und halten.   '
          '3. Kopf drehen, bis die tote Zone nach hinten zeigt.\n4. Loslassen: rastet in der naechsten Tasche ein '
          '(evtl. etwas hin und her drehen).   5. Richtung als Heading in die Pose eintragen.', fontsize=11, ha='center')
 fig.suptitle('EPF9: Kopf im Feld ausrichten - Wellenscheibe mit 24 Rasttaschen + Druckknopf-Rastschieber', fontsize=15)

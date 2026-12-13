@@ -7,9 +7,12 @@
 # Welt wie EPF9_Gehaeuse.py: Achse (0,0), z 0 = Servo-Oberseite, Dach z 0..1,5, Kamin r 10,8..12,2 bis 8,6.
 # DS-H008-Welle (STEP, vereinfacht ohne Zaehne): Oe5,92, 25 Zaehne, z 2,6..6,6 (Bund r 5 bis 2,6), M3-Loch.
 #
-# Wellenscheibe: Innenverzahnung 25 Zaehne auf der Welle, M3 x 8 von oben in die Welle. Im Kamin Oe20,6,
-#   ueber dem Kamin 45-Grad-Kegel auf einen Rastkranz Oe28 mit 24 Taschen (alle 15 Grad). Oberseite z 17,8
-#   = Auflage des Kopfes; der Kopf zentriert sich mit einem Zapfen in der Schraubensenkung der Scheibe.
+# Wellenscheibe (wie die EPF2-Notscheibe gebaut): Rohr Oe7 mit Innenverzahnung 25 Zaehne auf der Welle,
+#   M3 x 8 von oben in die Welle. Ueber dem Kamin die Scheibe Oe28, 7,6 dick (z 9,6..17,2): unten 24 Rasttaschen
+#   (alle 15 Grad), darueber eine umlaufende Nut fuer die 3 Haken des Kopfes (Bajonett), oben ein Rand mit
+#   3 Einfuehrkerben. Oberseite = Auflage des Kopfes, Zentrierzapfen des Kopfes in der Schraubensenkung.
+#   Die Haken halten den Kopf gegen Abheben und Kippen; nur in der Montagestellung (Haken ueber den Kerben,
+#   ungleich verteilt -> genau eine Stellung) laesst er sich abheben, und auch dort nur mit gedruecktem Knopf.
 # Schieber (eigenes Teil, flach gedruckt): Rahmen um den Rastkranz, unter der Kopfplatte. Rechts (+x)
 #   3 Zaehne in den Taschen, links (-x) der Druckknopf durch die linke Kopfwand. Eine Druckfeder auf einem
 #   Fuehrungsstift rechts drueckt den Rahmen nach links -> Zaehne greifen. Knopf druecken: Rahmen 2 mm nach
@@ -28,31 +31,36 @@ from EPF9_Gehaeuse import v1, rr, cyl, tm, check
 SPL_PTS    = np.loadtxt(os.path.join(HERE, 'Wellenverzahnung25_Profil.csv'), delimiter=',')   # r 2,81..3,07
 SPL_ROOT   = float(np.hypot(*SPL_PTS.T).max())
 SPL_Z0, SPL_Z1 = 2.8, 6.8         # Scheibe unten 0,2 ueber dem Bund, Verzahnung bis 0,2 ueber die Welle
-FLOOR_Z1   = 9.0                  # Boden ueber der Welle (2,2 dick), Loch Oe3,4
+TUBE_R     = 3.5                  # Rohr um die Verzahnung (wie Notscheibe r 3,48)
+PLATE_Z0   = e9.CHIM_Z + 1.0      # 9,6: Scheibe 1 mm ueber dem Kamin
+PLATE_T    = 7.6                  # Notscheibe 4,6 + 3
+FLOOR_Z1   = PLATE_Z0             # Boden ueber der Welle 6,8..9,6 (2,8 dick), Loch Oe3,4
 CB_R       = 3.2                  # Senkung Schraubenkopf (M3 Zylinderkopf Oe5,5) + Inbus, = Zentrierloch
-DISC_R     = 10.3                 # im Kamin (innen 10,8 -> 0,5 Luft)
-CONE_Z0    = e9.CHIM_Z + 0.5      # 9,1: Kegel 45 Grad, an der Kamin-Innenkante 1,0 Luft
-BAND_R     = 14.0                 # Rastkranz
-BAND_Z0    = CONE_Z0 + (BAND_R - DISC_R)   # 12,8
-DISC_TOP   = BAND_Z0 + 5.0        # 17,8
+BAND_R     = 14.0                 # Scheibe Oe28
+DISC_TOP   = PLATE_Z0 + PLATE_T   # 17,2
 N_POCK, POCK_W, POCK_D = 24, 2.6, 1.6      # Taschen: 15 Grad, 2,6 breit, 1,6 tief (bis r 12,4)
-POCK_Z     = (DISC_TOP - 4.1, DISC_TOP - 0.7)   # 13,7..17,1
+POCK_Z     = (PLATE_Z0 + 0.7, PLATE_Z0 + 4.0)  # 10,3..13,6
+GROOVE_R, GROOVE_Z = 12.5, (DISC_TOP - 2.8, DISC_TOP - 1.2)   # Nut r 12,5..14, z 14,4..16,0; Rand oben 1,2
+CLAW_A     = (60.0, 165.0, 285.0) # Haken (Kopf) und Kerben (Scheibe), ungleich verteilt
+CLAW_W, NOTCH_W = 4.0, 5.2        # Breite Haken / Kerbe (mm auf r 13,5)
+CLAW_RI, CLAW_RO = 12.8, 15.8     # Haken: Lippe ab r 12,8, Steg r 14,3..15,8
+CLAW_Z     = (GROOVE_Z[0] + 0.2, GROOVE_Z[1] - 0.2)  # Lippe 14,6..15,8
 AD_TOP     = DISC_TOP + v1.AD_PLATE
 PEG_R, PEG_L = CB_R - 0.15, 3.0   # Zentrierzapfen am Kopf
 # Schieber (Welt)
-SL_Z       = (DISC_TOP - 3.8, DISC_TOP - 0.2)  # 14,0..17,6 (0,2 unter der Platte)
+SL_Z       = (POCK_Z[0] + 0.2, POCK_Z[0] + 3.2)  # 10,5..13,5 (auf Hoehe der Taschen)
 SL_T       = 3.0                  # Staerke der Rahmenstaebe
 STROKE     = 2.0                  # Knopfweg
 XR0        = BAND_R + 0.4         # rechter Steg innen (eingerastet) 14,4
 XL1        = -(BAND_R + STROKE + 0.8)          # linker Steg innen -16,8 (gedrueckt noch 0,8 Luft)
 YS0        = BAND_R + 0.6         # Seitenstaebe innen 14,6
 TOOTH_W    = 1.8
-TOOTH_Z    = (SL_Z[0], POCK_Z[1] - 0.3)          # 14,0..16,8 (Zahn beginnt auf dem Druckbett)
+TOOTH_Z    = (SL_Z[0], POCK_Z[1] - 0.3)          # 10,5..13,3 (Zahn beginnt auf dem Druckbett)
 TEETH      = [(0.0, 12.6), (BAND_R * 0.94 * np.sin(np.radians(15)), 12.5),
               (-BAND_R * 0.94 * np.sin(np.radians(15)), 12.5)]   # (y Mitte, x Spitze)
 WALL_IN, WALL_OUT = v1.FOOT[1] - v1.AX_T[0] - v1.RIM_W, v1.FOOT[1] - v1.AX_T[0]   # +x-Wand 23,15..24,75
 BTN_W, BTN_OUT = 8.0, 2.0         # Knopf 8 breit, steht eingerastet 2,0 vor
-PIN_R = 1.5; PIN_Z = SL_Z[0] + PIN_R  # Fuehrungsstift Oe3 auf z 15,5 (liegt beim Druck auf dem Bett auf)
+PIN_R = 1.5; PIN_Z = SL_Z[0] + PIN_R  # Fuehrungsstift Oe3 auf z 12,0 (liegt beim Druck auf dem Bett auf)
 SPR_R      = 2.3                  # Federtasche Oe4,6 (Feder Da 4)
 SPR_IN     = 1.5                  # Federtasche im rechten Steg
 PIN_TIP    = WALL_IN + 0.75       # Stiftende eingerastet (Federanlage in der Wand)
@@ -64,10 +72,19 @@ def spline_hole(z0, z1):
     return h
 
 # ---------------------------------------------------------------- Wellenscheibe
+def sector(r0, r1, a, w, z0, z1):
+    """Ringausschnitt r0..r1 um Winkel a (Grad), Breite w (mm, gemessen auf r 13,5), z0..z1."""
+    h = np.degrees(w / 2 / 13.5)
+    pts = [(r0 * np.cos(np.radians(t)), r0 * np.sin(np.radians(t))) for t in np.linspace(a - h, a + h, 9)]
+    pts += [(r1 * np.cos(np.radians(t)), r1 * np.sin(np.radians(t))) for t in np.linspace(a + h, a - h, 9)]
+    return Pos(0, 0, z0) * extrude(Polygon(*pts[::-1], align=None), z1 - z0)   # gegen den Uhrzeiger -> Normale +z
+
 def disc():
-    d = cyl(0, 0, DISC_R, SPL_Z0, CONE_Z0 + 0.01)
-    d += Pos(0, 0, CONE_Z0) * Cone(DISC_R, BAND_R, BAND_Z0 - CONE_Z0, align=(Align.CENTER, Align.CENTER, Align.MIN))
-    d += cyl(0, 0, BAND_R, BAND_Z0 - 0.01, DISC_TOP)
+    d = cyl(0, 0, TUBE_R, SPL_Z0, PLATE_Z0 + 0.01)
+    d += cyl(0, 0, BAND_R, PLATE_Z0, DISC_TOP)
+    d -= cyl(0, 0, BAND_R + 1, GROOVE_Z[0], GROOVE_Z[1]) - cyl(0, 0, GROOVE_R, GROOVE_Z[0] - 1, GROOVE_Z[1] + 1)
+    for a in CLAW_A:
+        d -= sector(GROOVE_R - 0.2, BAND_R + 1, a, NOTCH_W, GROOVE_Z[1] - 0.01, DISC_TOP + 1)
     for k in range(N_POCK):
         a = 360.0 * k / N_POCK
         r0 = BAND_R - POCK_D
@@ -111,6 +128,10 @@ def adapter_body():
     b -= v1.stadium(sx0 - 1, sx1 + 1, sy0 - 1, sy1 + 1, 1.0, v1.AD_PLATE + 0.01)  # Loetraum unter dem Pogo
     # Zentrierzapfen
     b += cyl(ax, ay, PEG_R, v1.AD_PLATE - 0.01, v1.AD_PLATE + PEG_L)
+    # 3 Haken: Steg ausserhalb der Scheibe, Lippe in der Nut (Template x/y = Welt x/y + Achse)
+    for ang in CLAW_A:
+        b += Pos(ax, ay, 0) * sector(BAND_R + 0.3, CLAW_RO, ang, CLAW_W, v1.AD_PLATE - 0.01, to_t(CLAW_Z[0]))
+        b += Pos(ax, ay, 0) * sector(CLAW_RI, CLAW_RO, ang, CLAW_W, to_t(CLAW_Z[1]), to_t(CLAW_Z[0]))
     # Federnocken an der rechten Wand (+x), Federtasche + Stiftbohrung durch die Wand
     b += rr(ax + BOSS_X0, ax + WALL_IN + 0.01, ay - 4.0, ay + 4.0, 0, v1.AD_PLATE - 0.01, to_t(SL_Z[0] - 1.0))
     pl = Plane(origin=(ax + BOSS_X0 - 0.01, ay, to_t(PIN_Z)), z_dir=(1, 0, 0))
@@ -175,6 +196,10 @@ if __name__ == '__main__':
                      ('Schieber eingerastet/Gehaeuse', S0, H)):
         print('  %-44s %.3f' % (na, inter(a, b)))
     print('  Scheibe/Welle (nur Zahnspitzen):            %.3f' % inter(D, shaft))
+    up = lambda m, dz: (lambda w: (w.apply_translation([0, 0, dz]), w)[1])(m.copy())
+    print('Bajonett (Scheibe gegen Kopf verdreht, Kopf 1 mm angehoben; Soll: >0 = haelt, Montagestellung 0 = frei):')
+    for a in (0.0, 15.0, 45.0, 105.0, 120.0, 180.0):
+        print('  %5.1f Grad: Kopf/Scheibe %.3f, angehoben %.3f' % (a, inter(W, rotz(D, a)), inter(up(W, 1.0), rotz(D, a))))
     print('Montage: Schieber 3,6 nach rechts -> Knopf innerhalb der Wand? Knopfende x %.2f, Wand innen %.2f; '
           'Feder dann %.1f lang' % (-WALL_OUT - BTN_OUT + 3.6, -WALL_IN, PIN_TIP - (XR0 + SL_T - SPR_IN) - 3.6))
     print('Feder eingerastet %.1f, gedrueckt %.1f (Feder Da 4, L0 10, Blocklaenge < 4)' %
