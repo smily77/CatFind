@@ -63,7 +63,7 @@ draw(mv(S, [0, 0, 26]), GS); draw(mv(spring(), [0, 0, 26]), GF)
 draw(cut(mv(A, [0, 0, 40])), GA)
 flush(ax); setup(ax, ((-40, 45), (-35, 35), (-20, 78)), 15, -70, '1  Teile (Kopf und Scheibe aufgeschnitten)')
 for txt, p, c in (('Gehaeuse mit Kamin', (-66, 0, 0), 'k'), ('Servowelle 25 Zaehne', (-66, 0, -12), GV),
-                  ('Wellenscheibe: Rohr auf der Welle,\n24 Rasttaschen, Nut + 3 Kerben', (-66, 0, 22), GD), ('M3x8 in die Welle', (-66, 0, 36), '#444444'),
+                  ('Wellenscheibe: Oe20,6 im Kamin,\n24 Rasttaschen, Nut + 3 Kerben', (-66, 0, 22), GD), ('M3x8 in die Welle', (-66, 0, 36), '#444444'),
                   ('Rastschieber mit Knopf\nund 3 Zaehnen', (-66, 0, 48), '#b07800'), ('Druckfeder', (34, 0, 50), GF),
                   ('Kopfadapter mit 3 Haken\n(Sensoren oben)', (-66, 0, 74), GA)):
     ax.text(*p, txt, fontsize=11, color=c)

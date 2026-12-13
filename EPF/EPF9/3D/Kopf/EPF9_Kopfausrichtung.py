@@ -7,7 +7,7 @@
 # Welt wie EPF9_Gehaeuse.py: Achse (0,0), z 0 = Servo-Oberseite, Dach z 0..1,5, Kamin r 10,8..12,2 bis 8,6.
 # DS-H008-Welle (STEP, vereinfacht ohne Zaehne): Oe5,92, 25 Zaehne, z 2,6..6,6 (Bund r 5 bis 2,6), M3-Loch.
 #
-# Wellenscheibe (wie die EPF2-Notscheibe gebaut): Rohr Oe7 mit Innenverzahnung 25 Zaehne auf der Welle,
+# Wellenscheibe: Unterteil Oe20,6 im Kamin (0,5 Luft) mit Innenverzahnung 25 Zaehne (EPF2-Notscheibe) auf der Welle,
 #   M3 x 8 von oben in die Welle. Ueber dem Kamin die Scheibe Oe28, 7,6 dick (z 9,6..17,2): unten 24 Rasttaschen
 #   (alle 15 Grad), darueber eine umlaufende Nut fuer die 3 Haken des Kopfes (Bajonett), oben ein Rand mit
 #   3 Einfuehrkerben. Oberseite = Auflage des Kopfes, Zentrierzapfen des Kopfes in der Schraubensenkung.
@@ -32,7 +32,7 @@ from EPF9_Gehaeuse import v1, rr, cyl, tm, check
 SPL_PTS    = np.loadtxt(os.path.join(HERE, '..', 'Wellenverzahnung25_Profil.csv'), delimiter=',')   # r 2,81..3,07
 SPL_ROOT   = float(np.hypot(*SPL_PTS.T).max())
 SPL_Z0, SPL_Z1 = 2.8, 6.8         # Scheibe unten 0,2 ueber dem Bund, Verzahnung bis 0,2 ueber die Welle
-TUBE_R     = 3.5                  # Rohr um die Verzahnung (wie Notscheibe r 3,48)
+TUBE_R     = 10.3                 # Unterteil Oe20,6 im Kamin (innen 10,8 -> 0,5 Luft)
 PLATE_Z0   = e9.CHIM_Z + 1.0      # 9,6: Scheibe 1 mm ueber dem Kamin
 PLATE_T    = 7.6                  # Notscheibe 4,6 + 3
 FLOOR_Z1   = PLATE_Z0             # Boden ueber der Welle 6,8..9,6 (2,8 dick), Loch Oe3,4

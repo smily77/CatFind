@@ -1,8 +1,8 @@
 # EPF9 Kopf V2 (Rueckfallloesung, falls die Druckknopf-Raste zu viel Spiel hat): feste Verbindung, moeglichst flach.
-#   EPF9_V2_Wellenscheibe.stl: aufgebaut wie die EPF2-Notscheibe (TurnbaseServoFix): Rohr Oe7 mit Innenverzahnung
-#     auf der Welle, M3 x 8 in die Welle (Kopf im Rohr, Senkung Oe5,8 von oben), Scheibe Oe19,8 x 4,6 mit 4 Kernloechern
-#     M3 auf r 7. Die Scheibe liegt 1 mm ueber dem Kamin, das Rohr hat rundum Abstand zum Gehaeuse.
-#   EPF9_V2_Kopfadapter.stl: Template-Cover-Oberseite, Platte ab z 10,6 mit einer Tasche Oe20,4 unten, in der die
+#   EPF9_V2_Wellenscheibe.stl: aufgebaut wie die EPF2-Notscheibe (TurnbaseServoFix): Unterteil Oe20,6 im Kamin (0,5 Luft), Innenverzahnung der Notscheibe
+#     auf der Welle, M3 x 8 in die Welle (Kopf versenkt, Senkung Oe5,8 von oben), darueber Scheibe Oe20,6 x 4,6 mit 4 Kernloechern
+#     M3 auf r 7. Die Scheibe liegt 1 mm ueber dem Kamin, das Unterteil hat rundum 0,5 Luft zum Kamin.
+#   EPF9_V2_Kopfadapter.stl: Template-Cover-Oberseite, Platte ab z 10,6 mit einer Tasche Oe21,2 unten, in der die
 #     Scheibe sitzt (Oberseite der Scheibe an der Taschendecke), 4x M3 x 10 von oben (Senkungen) in die Scheibe.
 #   Ausrichtung nur ueber die Verzahnung (Scheibe umstecken, 14,4-Grad-Schritte) + Pose-Heading.
 #
@@ -20,10 +20,10 @@ from EPF9_Gehaeuse import v1, cyl, tm, check
 SPL_PTS  = np.loadtxt(os.path.join(HERE, '..', 'Wellenverzahnung25_Profil.csv'), delimiter=',')
 SPL_ROOT = float(np.hypot(*SPL_PTS.T).max())
 SPL_Z0, SPL_Z1 = 3.0, 6.8          # 0,4 ueber dem Bund (r 5 bis 2,6), bis 0,2 ueber die Welle (Welle bis 6,6)
-TUBE_R   = 3.5                     # Rohr wie Notscheibe (r 3,48)
+TUBE_R   = 10.3                    # Unterteil Oe20,6 im Kamin (innen 10,8 -> 0,5 Luft)
 FLOOR_Z1 = 8.0                     # Boden ueber der Welle 6,8..8,0, Loch Oe3,4
-CB_R     = 2.9                     # Senkung Oe5,8 fuer den Schraubenkopf (wie Notscheibe), Rohrwand 0,6
-DISC_R   = 9.9                     # Scheibe Oe19,8 wie Notscheibe
+CB_R     = 2.9                     # Senkung Oe5,8 fuer den Schraubenkopf (wie Notscheibe)
+DISC_R   = 10.3                    # Scheibe Oe20,6 = Unterteil (Schraubenkreis r 7 wie Notscheibe)
 DISC_Z0  = e9.CHIM_Z + 1.0         # 9,6: 1 mm ueber dem Kamin
 DISC_TOP = DISC_Z0 + 4.6           # 14,2
 HOLE_R, HOLE_D = 7.0, 2.6          # 4 Kernloecher M3 (wie Stopfen), 0/90/180/270 Grad

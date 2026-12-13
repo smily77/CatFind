@@ -9,11 +9,11 @@ Ersetzt Alu-Horn und `../Gehaeuse/EPF9_Kopfadapter.stl`. Skript `EPF9_Kopfausric
 
 | Datei | Teil | Druck |
 |---|---|---|
-| `EPF9_Wellenscheibe.stl` | Rohr auf der Welle + Scheibe Oe28 x 7,6 mit 24 Rasttaschen, Nut und 3 Kerben | **umgedreht: Oberseite aufs Bett** (wie die EPF2-Notscheibe) |
+| `EPF9_Wellenscheibe.stl` | Unterteil Oe20,6 im Kamin + Scheibe Oe28 x 7,6 mit 24 Rasttaschen, Nut und 3 Kerben | **umgedreht: Oberseite aufs Bett** (wie die EPF2-Notscheibe) |
 | `EPF9_Rastschieber.stl` | Rahmen mit Knopf, 3 Zaehnen und Fuehrungsstift | flach aufs Bett (wie im STL) |
 | `EPF9_Kopfadapter_Raste.stl` | Kopfadapter mit Zentrierzapfen, 3 Haken, Federnocken, Knopfloch | Oberseite aufs Bett |
 
-- **Wellenscheibe** (aufgebaut wie die EPF2-Notscheibe): Rohr Oe7 mit der Innenverzahnung 25 Zaehne der
+- **Wellenscheibe**: Unterteil Oe20,6 im Kamin (0,5 Luft zur Kaminwand) mit der Innenverzahnung 25 Zaehne der
   Notscheibe (`../Wellenverzahnung25_Profil.csv`, r 2,81..3,07, 4 mm lang), **M3 x 8 Zylinderkopf** von oben in
   die Welle (Boden 2,8, Senkung Oe6,4). Scheibe Oe28 x 7,6 (z 9,6..17,2, 1 mm ueber dem Kamin), von unten:
   24 Rasttaschen 2,6 x 1,6 (z 10,3..13,6), Steg 0,8, umlaufende Nut r 12,5 (z 14,4..16,0), Rand 1,2 mit

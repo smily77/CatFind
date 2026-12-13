@@ -4,7 +4,7 @@
 Zwischenstand Madenschrauben-Klemmung verworfen: der User wollte einen Knopf zum Druecken.
 Wellenscheibe mit 24 Rasttaschen, Rastschieber mit 3 Zaehnen und Knopf links, Druckfeder rechts.
 Rueckmeldung User: Kopf lag nur auf -> wuerde kippen; Scheibe unten zu dick. Daher: Bajonett (3 ungleich verteilte
-Haken im Kopf, Nut + Kerben an der Scheibe) und Scheibe wie die EPF2-Notscheibe (Rohr Oe7 + Scheibe 7,6 dick).
+Haken im Kopf, Nut + Kerben an der Scheibe) und Scheibe wie die EPF2-Notscheibe (Unterteil Oe20,6 im Kamin + Scheibe 7,6 dick).
 
 Stand 2026-12-13, Fassung 2 nach Rueckmeldung des Users.
 
