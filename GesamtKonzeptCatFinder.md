@@ -1393,9 +1393,11 @@ Paket etwa 8 ms, bei 5 Paketen pro Sekunde bleibt also genug Platz. Eine zweite 
 braucht es nur, wenn ein Actor ausser Funkreichweite steht.
 
 ### Aktor-Hardware
-- **Bestückung:** ESP32-S3, RFM95, Servo ST3020 für den Turm, Ziel-Laser, Sprüh-Kit
-  (Bambu Lab Electric Water Spray Kit 01, Modell B-ZC004), ein Pose-Kopf an der Kupplung
-  (siehe „Pose-Kopf“) und ADXL362 als Bewegungssensor.
+- **Bestückung:** ESP32-S3, RFM95, Servo ST3020 für den Turm (Pan) mit der Kupplung
+  obendrauf, darauf gestapelt der Pose-Kopf (siehe „Pose-Kopf“) und zuoberst der
+  **Kit-01-Sprühkopf** (Sprüh-Kit ZC004, Ziellaser und Pixel, RP2040 am Servobus, siehe
+  „Kupplung und Bus-Köpfe, Sprühkopf“), ADXL362 als Bewegungssensor und XKC-Y25-PNP für
+  den Füllstand.
 - **ESP32 im Light Sleep statt Tiefschlaf:** ca. 0,8 mA, Wecken in 1–3 ms, RAM mit Karte
   und Pose bleibt erhalten. Tiefschlaf spart in 4 Wochen nur rund 1,6 Wh und kostet
   200–500 ms Start.
@@ -1406,15 +1408,25 @@ braucht es nur, wenn ein Actor ausser Funkreichweite steht.
   am Aufbau gemessen. Die 0,8 mA im Energiebudget bleiben bis dahin stehen.
 - **Antenne:** Die Modulantenne des WROOM-1 sitzt am Gehäuserand, weg vom Wassertank. Die
   Variante WROOM-1U nimmt eine externe Antenne.
-- **Pins:** Der Actor braucht rund 18: RFM95 6, ADXL362 2, Servobus 2, Pose-Kopf über AUX 2, MOSFETs 4,
-  Füllstand 1, Akkuspannung 1.
+- **Pins:** Der Actor braucht rund 16: RFM95 6, ADXL362 2, Servobus 2, AUX der Kupplung 2
+  (Pose-Kopf), Lastschalter 2, Füllstand 1, Akkuspannung 1. Sprühen und Laser brauchen
+  keinen eigenen Pin, sie laufen über den Servobus zum Sprühkopf.
 - **Keine Dev-Boards:** nacktes Modul auf einer kleinen eigenen Trägerplatine mit 3,3-V-Wandler
   mit sehr kleinem Eigenverbrauch, Abblockkondensatoren, EN und BOOT sowie USB-Pads.
   Ein passendes fertiges Trägerboard ist nicht bekannt. Für erste Funktionstests reicht ein
   S3-Board, für die Strommessung nicht. Es gibt keinen USB-Chip und keine Dauer-LEDs.
   Ein AMS1117 allein käme an 7,4 V auf rund 25 Wh in 4 Wochen.
-- **MOSFETs statt Relais:** Servo, Laser, Pose-Kopf und Sprüh-Kit sind im Schlaf stromlos.
-  Der Motor des Sprüh-Kits braucht eine Freilaufdiode.
+- **Speisung und Lastschalter (Stand 2026-12-14, Vorschlag):** Im Schlaf sind Servo und
+  Kupplung mit allen Köpfen stromlos. Zwei geschaltete Schienen genügen:
+
+  | Schiene | Quelle | versorgt |
+  |---|---|---|
+  | Akku geschaltet | 2S-Akku über Lastschalter | Servo ST3020, +12V-Leitung der Kupplung (Kit-01-Kopf macht daraus mit seinem Step-down 7,4 V) |
+  | 5 V geschaltet | 5-V-Wandler aus dem Akku, abgeschaltet im Schlaf | +5V-Leitung der Kupplung (RP2040, Laser, Pixel, Pose-Kopf), Füllstandsensor |
+
+  Dauernd versorgt sind nur der 3,3-V-Wandler mit ESP32, RFM95 und ADXL362. Laser und
+  Sprüh-Kit schaltet der Sprühkopf selbst, die Freilaufdiode des Kit-Motors sitzt im Kopf.
+  Offen: I2C-Pull-ups der AUX-Leitungen im Schlaf (siehe „Pose-Kopf“).
   - **Plusleitung schalten:** Servo und Pose-Kopf hängen über Datenleitungen am ESP32. Würde ihre
     Masse getrennt, könnte der Strom über diese Leitungen fliessen.
   - **Prototyp:** Vorhandene 2SJ175 (P-Kanal, 60 V, 10 A). Je Kanal ein BC547 als Treiber,
@@ -1430,10 +1442,13 @@ braucht es nur, wenn ein Actor ausser Funkreichweite steht.
 - **Servo:** Nach dem Einschalten zuerst die Ist-Position lesen, erst dann das Drehmoment
   aktivieren.
 - **Wasser:** Es kommt aus einem Tank auf dem Aktor und wird mit dem Bambu Lab Electric
-  Water Spray Kit 01 (ZC004) gefördert. Der Aktor braucht also keinen Schlauch. Ein Ventil
-  entfällt voraussichtlich, der Schuss wird über den Kit-Motor ausgelöst.
-- **Akku 2S (7,4 V) als Systemspannung (Vorschlag):** Das Kit läuft mit 7,4 V und der
-  Servo ST3020 mit 6–12 V. Damit entfällt voraussichtlich eine eigene 12-V-Schiene.
+  Water Spray Kit 01 (ZC004) im Sprühkopf gefördert. Der Aktor braucht also keinen Schlauch.
+  Ein Ventil entfällt voraussichtlich, der Schuss wird über den Kit-Motor ausgelöst (Befehl
+  über den Servobus an den Sprühkopf).
+- **Akku 2S (7,4 V) als Systemspannung (Vorschlag):** Der Servo ST3020 läuft mit 6–12 V
+  direkt am Akku. Die Akkuspannung liegt auch auf der +12V-Leitung der Kupplung, der
+  Step-down im Kit-01-Kopf macht daraus 7,4 V für das Kit. Damit entfällt eine eigene
+  12-V-Schiene.
   60 Wh entsprechen etwa 2S3P mit 18650-Zellen.
 - **Pose-Kopf auf dem Drehturm, kein LD06 und kein Radar:** LD06 und Radar würden das Budget
   sprengen. Der Aktor bleibt reine Wirkeinheit, der Pose-Kopf dient der Pose.
@@ -1524,20 +1539,27 @@ des PA2, gelten aber als Herstellerangabe.
 Wegen des Trockenlaufverbots ist eine Füllstandserkennung Pflicht. Bei leerem Tank wird
 das Kit nicht mehr ausgelöst.
 
-**Füllstand: Schwimmerschalter mit Reedkontakt plus Schusszähler.** Der Schalter schützt
-vor dem Trockenlauf, der Zähler in der Firmware schätzt den Restinhalt.
-- **Montage:** Der Schwimmer sitzt deutlich über der Ansaugöffnung, damit auch bei Schieflage
+**Füllstand: kapazitiver Sensor XKC-Y25-PNP plus Schusszähler (User, 2026-12-14).** Der
+Sensor schützt vor dem Trockenlauf, der Zähler in der Firmware schätzt den Restinhalt.
+Er ersetzt den bisher vorgesehenen Reed-Schwimmer und kommt ohne Teile im Wasser aus.
+- **Daten (Händlerangaben der XKC-Y25-Reihe, kein Datenblatt der PNP-Ausführung gefunden):**
+  5–24 V, rund 5 mA, Ansprechzeit rund 500 ms. Er misst durch eine nichtmetallische
+  Tankwand, die zulässige Wandstärke wird unterschiedlich angegeben (13–20 mm).
+- **Ausgang PNP:** Bei Wasser liegt der Ausgang auf der Versorgungsspannung (5 V). Er geht
+  über einen Spannungsteiler (z. B. 10 kΩ / 20 kΩ) an den ESP32, der Teiler dient
+  zugleich als Last nach GND.
+- **Speisung:** an der geschalteten 5-V-Schiene. Dauernd an wären es in 4 Wochen rund
+  17 Wh, also nur im Einsatz eingeschaltet.
+- **Montage:** aussen am Tank, deutlich über der Ansaugöffnung, damit auch bei Schieflage
   noch Wasser ansteht.
-- **Lesen:** Der ESP32 prüft ihn nur vor einem Schuss mit kurz eingeschaltetem Pull-up. Im
-  Schlaf fliesst kein Strom. Die Leseroutine wartet ein ruhiges Signal ab, weil das Wasser
+- **Lesen:** Nach dem Einschalten gilt der Wert erst nach der Ansprechzeit (rund 500 ms,
+  am Aufbau messen). Die Leseroutine wartet ein ruhiges Signal ab, weil das Wasser
   schwappen kann.
 - **Bei Reserve:** Das Kit wird gesperrt, auch wenn der Zähler noch Wasser anzeigt, und der
   Actor meldet das über die Basis.
-- **Nach dem Auffüllen:** Der Zähler setzt sich zurück, sobald der Schwimmer wieder oben ist.
+- **Nach dem Auffüllen:** Der Zähler setzt sich zurück, sobald der Sensor wieder Wasser meldet.
   Das stimmt nur, wenn der Tank voll gefüllt wird.
 - **Zähler:** Er braucht die gemessene Wassermenge pro Schuss.
-- **Alternative:** Ein kapazitiver Sensor aussen am Tank kommt ohne Teile im Wasser aus,
-  braucht aber einen weiteren MOSFET-Kanal.
 
 **Mögliche Option: doppelläufig mit zwei Sprüh-Kits (noch nicht entschieden).** Beide Kits
 sässen auf dem Turm und würden Stromaufnahme, Wasserverbrauch und Turmlast erhöhen.
@@ -1604,7 +1626,7 @@ Abstand. So lange bliebe der Aktor nicht wach, die Grenze dient nur dem Zählen.
 - Zulässige Sendezeit und Leistung im 868-MHz-Band für die Schweiz prüfen.
 - Akku: 2S bestätigen, Laden, Verhalten bei Kälte, Solarzelle ja oder nein.
 - Sprüh-Kit messen: Stromaufnahme, Zeit bis zum ersten Strahl, Wasser pro Schuss,
-  wirkliche Reichweite und Flugbahn im Freien, Ansteuerung per MOSFET.
+  wirkliche Reichweite und Flugbahn im Freien.
 - Tank: Inhalt, Ansaugen ohne Luft, Einbauort im festen Teil oder auf dem Turm. Der Tank
   kann die Betriebsdauer stärker begrenzen als der Akku.
 - Frost: Tank, Pumpe und Leitungen im Winter.
