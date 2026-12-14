@@ -28,9 +28,9 @@
 
   <!-- 3,3-V-Wandler -->
   <rect x="40" y="222" width="320" height="70" rx="10" fill="#eef7ee" stroke="#1f2933" stroke-width="1.8"/>
-  <text x="56" y="248" font-size="14" font-weight="700" fill="#101418">3,3-V-Wandler · dauernd an</text>
-  <text x="56" y="268" font-size="11" fill="#5b6672">sehr kleiner Ruhestrom (Typ offen) · kein AMS1117</text>
-  <text x="56" y="284" font-size="11" fill="#5b6672">ein: AKKU · aus: 3V3 → ESP32, RFM95, ADXL362</text>
+  <text x="56" y="248" font-size="14" font-weight="700" fill="#101418">3,3 V · Pololu D36V6F3 · dauernd an</text>
+  <text x="56" y="268" font-size="11" fill="#5b6672">600 mA · Ruhestrom ≤ 0,1 mA · EN offen · Platine: TPS62177</text>
+  <text x="56" y="284" font-size="11" fill="#5b6672">ein: AKKU · aus: 3V3 → ESP32, RFM95, ADXL362 · 220 µF*</text>
 
   <!-- Relais-Stufe -->
   <rect x="40" y="316" width="320" height="270" rx="10" fill="#ffffff" stroke="#1f2933" stroke-width="1.8"/>
@@ -85,13 +85,13 @@
 
   <!-- 5-V-Wandler -->
   <rect x="40" y="610" width="320" height="110" rx="10" fill="#fdecec" stroke="#1f2933" stroke-width="1.8"/>
-  <text x="56" y="634" font-size="14" font-weight="700" fill="#101418">5-V-Schiene · Wandler mit Enable</text>
-  <text x="56" y="651" font-size="11" fill="#5b6672">Step-down aus AKKU · Enable statt Lastschalter (Vorschlag)</text>
+  <text x="56" y="634" font-size="14" font-weight="700" fill="#101418">5 V · Pololu D36V6F5 mit Enable</text>
+  <text x="56" y="651" font-size="11" fill="#5b6672">600 mA · aus &lt; 2 µA · EN 100 kΩ nach GND</text>
   <rect x="56" y="664" width="64" height="20" rx="10" fill="#8a3b00"/>
   <text x="88" y="678" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">AKKU</text>
   <line x1="120" y1="674" x2="150" y2="674" stroke="#8a3b00" stroke-width="2.4"/>
   <rect x="150" y="660" width="90" height="48" rx="6" fill="#fff" stroke="#1f2933" stroke-width="1.8"/>
-  <text x="195" y="681" text-anchor="middle" font-size="12" font-weight="700" fill="#101418">Buck 5 V</text>
+  <text x="195" y="681" text-anchor="middle" font-size="12" font-weight="700" fill="#101418">D36V6F5</text>
   <text x="195" y="698" text-anchor="middle" font-size="10" fill="#5b6672">EN</text>
   <line x1="240" y1="674" x2="270" y2="674" stroke="#c62828" stroke-width="2.4"/>
   <rect x="270" y="664" width="80" height="20" rx="10" fill="#c62828"/>
@@ -176,29 +176,36 @@
   <text x="815" y="642" text-anchor="middle" font-size="11" fill="#5b6672">Light Sleep ~0,8 mA · 3V3 dauernd</text>
   <text x="815" y="658" text-anchor="middle" font-size="11" fill="#5b6672">EN, BOOT, USB-Pads · keine Dauer-LED</text>
   <g font-size="11" fill="#101418">
-    <text x="708" y="182">SCK</text><text x="708" y="200">MOSI · MISO</text><text x="708" y="218">NSS · RST · DIO0</text>
-    <text x="708" y="362">CS_ADXL</text><text x="708" y="380">INT1</text>
-    <text x="708" y="532">REL</text>
-    <text x="708" y="584">EN5</text>
-    <text x="708" y="696">FILL</text>
+    <text x="708" y="182">GPIO12 SCK</text><text x="708" y="200">GPIO11 MOSI · 13 MISO</text><text x="708" y="218">GPIO10 NSS · 9 RST · 14 DIO0</text>
+    <text x="708" y="362">GPIO15 CS_ADXL</text><text x="708" y="380">GPIO16 INT1</text>
+    <text x="708" y="532">GPIO4 REL</text>
+    <text x="708" y="584">GPIO5 EN5</text>
+    <text x="708" y="696">GPIO6 FILL</text>
     <text x="708" y="708" fill="#5b6672" font-size="10">Teiler = Last, kein Pull-up</text>
-    <text x="708" y="789">ADC (Akku)</text>
+    <text x="708" y="789">GPIO1 ADC1 (Akku)</text>
   </g>
   <g font-size="11" fill="#101418" text-anchor="end">
-    <text x="922" y="262">BUS TX (über 1 kΩ)</text>
-    <text x="922" y="292">BUS RX</text>
-    <text x="922" y="458">AUX 2 · SDA</text>
-    <text x="922" y="494">AUX 1 · SCL</text>
+    <text x="922" y="262">BUS TX GPIO17 (1 kΩ)</text>
+    <text x="922" y="292">BUS RX GPIO18</text>
+    <text x="922" y="458">AUX 2 · SDA GPIO8</text>
+    <text x="922" y="494">AUX 1 · SCL GPIO7</text>
     <text x="922" y="512" fill="#1f9d55" font-size="10">I2C oder seriell</text>
     <text x="922" y="524" fill="#1f9d55" font-size="10">Pull-ups im Schlaf: offen</text>
   </g>
-  <text x="815" y="676" text-anchor="middle" font-size="10" fill="#5b6672">rund 16 Pins · GPIO-Nummern offen</text>
+  <text x="815" y="676" text-anchor="middle" font-size="10" fill="#5b6672">16 Signal-Pins · frei: 3, 45, 46 (Strapping)</text>
 
   <!-- Verbindungen links zum ESP -->
   <polyline points="360,528 700,528" stroke="#1f2933" stroke-width="2" fill="none"/>
   <polyline points="350,714 395,714 395,580 700,580" stroke="#1f2933" stroke-width="2" fill="none"/>
   <polyline points="650,692 700,692" stroke="#1f2933" stroke-width="2" fill="none"/>
   <polyline points="350,810 385,810 385,785 700,785" stroke="#1f2933" stroke-width="2" fill="none"/>
+
+  <!-- Programmieren (temporär) -->
+  <rect x="420" y="796" width="262" height="76" rx="10" fill="#fffbe6" stroke="#1f2933" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <text x="434" y="816" font-size="13" font-weight="700" fill="#101418">Programmieren seriell (temporär)</text>
+  <text x="434" y="832" font-size="10" fill="#5b6672">Leiste GND · TX=GPIO43 · RX=GPIO44 → Adapter 3,3 V</text>
+  <text x="434" y="846" font-size="10" fill="#5b6672">gekreuzt, Adapter liefert keine 3,3 V · danach OTA</text>
+  <text x="434" y="860" font-size="10" fill="#5b6672">fest: EN 10 kΩ/1 µF + RESET, GPIO0 10 kΩ + BOOT</text>
 
   <!-- ============ Kupplung + Servo (rechts) ============ -->
   <text x="990" y="84" font-size="13" font-weight="700" fill="#5b6672" letter-spacing="0.5">PAN + KUPPLUNG</text>

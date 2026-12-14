@@ -1424,7 +1424,7 @@ Schema (Stand 2026-12-14): `SprayActor/SA-A/Schema_SA-A.svg` (Bild `Schema_SA-A.
   | Schiene | Quelle | Schalter | versorgt |
   |---|---|---|---|
   | Akku geschaltet | 2S-Akku | Prototyp: Relais mit BS170 | Servo ST3020, +12V-Leitung der Kupplung (Kit-01-Kopf macht daraus mit seinem Step-down 7,4 V) |
-  | 5 V geschaltet | 5-V-Wandler aus dem Akku | Enable-Pin des Wandlers (Vorschlag) | +5V-Leitung der Kupplung (RP2040, Laser, Pixel, Pose-Kopf), Füllstandsensor |
+  | 5 V geschaltet | 5-V-Wandler aus dem Akku | Enable-Pin des Wandlers | +5V-Leitung der Kupplung (RP2040, Laser, Pixel, Pose-Kopf), Füllstandsensor |
 
   Dauernd versorgt sind nur der 3,3-V-Wandler mit ESP32, RFM95 und ADXL362. Laser und
   Sprüh-Kit schaltet der Sprühkopf selbst, die Freilaufdiode des Kit-Motors sitzt im Kopf.
@@ -1446,6 +1446,56 @@ Schema (Stand 2026-12-14): `SprayActor/SA-A/Schema_SA-A.svg` (Bild `Schema_SA-A.
   - **Ersetzt:** Der bisherige Prototyp-Vorschlag 2SJ175 mit BC547 (rund 0,4 V Abfall bei
     2 A) ist durch das Relais ersetzt. Nicht geeignet: IRF840 und IRF520-Module (rund 10 V
     am Gate nötig).
+- **Wandler (Vorschlag 2026-12-14):**
+
+  | Schiene | Prototyp | eigene Platine (zu prüfen) |
+  |---|---|---|
+  | 3,3 V dauernd | Pololu **D36V6F3** (3,3 V, 600 mA, 4–50 V ein, Ruhestrom max. 0,1 mA ohne Last); EN offen | TI **TPS62177** (3,3 V fest, 500 mA, 4,75–28 V, Sleep-Mode 4,8 µA typ.) |
+  | 5 V geschaltet | Pololu **D36V6F5** (5 V, 600 mA, 5,2–50 V ein); EN an GPIO 5 | TI TPS62175 (einstellbar) oder wie Prototyp |
+
+  - **3,3 V:** Der Ruhestrom des D36V6F3 (bis 0,1 mA bei rund 7,4 V) kostet in 4 Wochen
+    höchstens etwa 0,5 Wh. Die 600 mA reichen für die WLAN-Spitzen des ESP32-S3 bei
+    der Initialisierung, dazu ein Puffer-Elko (z. B. 220 µF) am 3,3-V-Ausgang. Der
+    TPS62177 drückt den Ruhestrom auf die Platine auf wenige µA.
+  - **5 V:** Last rund 350 mA im ungünstigsten Fall (RP2040, Laser, bis 3 Pixel, R-50C,
+    Füllstandsensor); das Kit hängt an der 12-V-Leitung. EN unter rund 1,25 V schaltet ab,
+    abgeschaltet unter 2 µA typ. (Pololu-Angabe für die D36V6-Reihe). EN ist ab Werk aktiv,
+    deshalb **100 kΩ von EN nach GND**: Im Reset oder ohne ESP32 bleibt die 5-V-Schiene aus,
+    GPIO 5 HIGH schaltet sie ein. Bei leerem Akku (6 V) liegt der Eingang noch über der
+    Mindestspannung von 5,2 V; ob 5 V unter Last halten, am Aufbau prüfen.
+- **GPIO-Belegung ESP32-S3-WROOM-1-N8 (Vorschlag 2026-12-14):**
+
+  | GPIO | Funktion | Bemerkung |
+  |---|---|---|
+  | 12 / 11 / 13 | SPI SCK / MOSI / MISO | FSPI-Standardpins, RFM95 und ADXL362 gemeinsam |
+  | 10 | RFM95 NSS | |
+  | 9 | RFM95 RESET | |
+  | 14 | RFM95 DIO0 | weckt aus dem Light Sleep |
+  | 15 | ADXL362 CS | |
+  | 16 | ADXL362 INT1 | weckt aus dem Light Sleep |
+  | 17 | Servobus TX | über 1 kΩ auf die Bus-Leitung |
+  | 18 | Servobus RX | direkt an die Bus-Leitung |
+  | 8 | AUX 2 · SDA (Kupplung Pin 3) | I2C oder seriell |
+  | 7 | AUX 1 · SCL (Kupplung Pin 4) | I2C oder seriell |
+  | 4 | REL | Gate BS170 (100 Ω, 100 kΩ nach GND) |
+  | 5 | EN5 | EN des 5-V-Wandlers, 100 kΩ nach GND |
+  | 6 | FILL | XKC-Y25 über Teiler 10 kΩ / 20 kΩ |
+  | 1 | Akkuspannung | ADC1, auch mit WLAN nutzbar; Teiler 1 MΩ / 470 kΩ, 100 nF |
+  | 43 / 44 | U0TXD / U0RXD | Programmieren seriell (temporär, siehe unten) |
+  | 0 | BOOT | Taster nach GND, 10 kΩ nach 3,3 V |
+  | 19 / 20 | USB D− / D+ | USB-Pads, Reserve zum Programmieren |
+
+  Frei gelassen: Strapping-Pins 3, 45, 46 und die Flash-Pins 26–32. Für das Messen bei
+  aktivem WLAN eignet sich nur ADC1 (GPIO 1–10), deshalb Akkuspannung auf GPIO 1.
+- **Programmieren seriell (temporär, mindestens für das erste Flashen):** Danach kommt neue
+  Firmware per OTA im WLAN-Betrieb.
+  - **Fest auf der Platine:** EN mit 10 kΩ nach 3,3 V und 1 µF nach GND, Taster RESET
+    (EN nach GND), Taster BOOT (GPIO 0 nach GND) mit 10 kΩ nach 3,3 V.
+  - **Temporär:** Stiftleiste GND, TX (GPIO 43), RX (GPIO 44) für einen USB-Seriell-Adapter
+    mit 3,3-V-Pegel (CP2102 oder CH340), TX und RX gekreuzt. Der Adapter liefert **keine**
+    3,3 V, der Aktor läuft dabei aus dem Akku oder einem Labornetzteil an der Akku-Buchse.
+  - **Ablauf:** BOOT halten, RESET kurz drücken, BOOT loslassen, dann flashen und
+    zum Schluss RESET.
 - **Servo:** Nach dem Einschalten zuerst die Ist-Position lesen, erst dann das Drehmoment
   aktivieren.
 - **Wasser:** Es kommt aus einem Tank auf dem Aktor und wird mit dem Bambu Lab Electric
