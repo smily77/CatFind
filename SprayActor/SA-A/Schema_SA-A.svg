@@ -28,9 +28,9 @@
 
   <!-- 3,3-V-Wandler -->
   <rect x="40" y="222" width="320" height="70" rx="10" fill="#eef7ee" stroke="#1f2933" stroke-width="1.8"/>
-  <text x="56" y="248" font-size="14" font-weight="700" fill="#101418">3,3 V · Pololu D36V6F3 · dauernd an</text>
-  <text x="56" y="268" font-size="11" fill="#5b6672">600 mA · Ruhestrom ≤ 0,1 mA · EN offen · Platine: TPS62177</text>
-  <text x="56" y="284" font-size="11" fill="#5b6672">ein: AKKU · aus: 3V3 → ESP32, RFM95, ADXL362 · 220 µF*</text>
+  <text x="56" y="248" font-size="14" font-weight="700" fill="#101418">3,3 V · S09 3,3 V · dauernd an</text>
+  <text x="56" y="268" font-size="11" fill="#5b6672">Buck-Boost 600 mA · Ruhestrom &lt; 200 µA · EN an VIN+</text>
+  <text x="56" y="284" font-size="11" fill="#5b6672">3V3 → ESP32, RFM95, ADXL362 · 220 µF* · Platine: TPS62177</text>
 
   <!-- Relais-Stufe -->
   <rect x="40" y="316" width="320" height="270" rx="10" fill="#ffffff" stroke="#1f2933" stroke-width="1.8"/>
@@ -85,13 +85,13 @@
 
   <!-- 5-V-Wandler -->
   <rect x="40" y="610" width="320" height="110" rx="10" fill="#fdecec" stroke="#1f2933" stroke-width="1.8"/>
-  <text x="56" y="634" font-size="14" font-weight="700" fill="#101418">5 V · Pololu D36V6F5 mit Enable</text>
-  <text x="56" y="651" font-size="11" fill="#5b6672">600 mA · aus &lt; 2 µA · EN 100 kΩ nach GND</text>
+  <text x="56" y="634" font-size="14" font-weight="700" fill="#101418">5 V · S09 5 V mit Enable</text>
+  <text x="56" y="651" font-size="11" fill="#5b6672">Buck-Boost 600 mA · EN 100 kΩ nach GND</text>
   <rect x="56" y="664" width="64" height="20" rx="10" fill="#8a3b00"/>
   <text x="88" y="678" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">AKKU</text>
   <line x1="120" y1="674" x2="150" y2="674" stroke="#8a3b00" stroke-width="2.4"/>
   <rect x="150" y="660" width="90" height="48" rx="6" fill="#fff" stroke="#1f2933" stroke-width="1.8"/>
-  <text x="195" y="681" text-anchor="middle" font-size="12" font-weight="700" fill="#101418">D36V6F5</text>
+  <text x="195" y="681" text-anchor="middle" font-size="12" font-weight="700" fill="#101418">S09 5 V</text>
   <text x="195" y="698" text-anchor="middle" font-size="10" fill="#5b6672">EN</text>
   <line x1="240" y1="674" x2="270" y2="674" stroke="#c62828" stroke-width="2.4"/>
   <rect x="270" y="664" width="80" height="20" rx="10" fill="#c62828"/>

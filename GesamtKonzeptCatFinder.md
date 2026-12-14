@@ -1446,23 +1446,27 @@ Schema (Stand 2026-12-14): `SprayActor/SA-A/Schema_SA-A.svg` (Bild `Schema_SA-A.
   - **Ersetzt:** Der bisherige Prototyp-Vorschlag 2SJ175 mit BC547 (rund 0,4 V Abfall bei
     2 A) ist durch das Relais ersetzt. Nicht geeignet: IRF840 und IRF520-Module (rund 10 V
     am Gate nötig).
-- **Wandler (Vorschlag 2026-12-14):**
+- **Wandler (Vorschlag 2026-12-14, Prototyp vom User bestätigt):**
 
-  | Schiene | Prototyp | eigene Platine (zu prüfen) |
-  |---|---|---|
-  | 3,3 V dauernd | Pololu **D36V6F3** (3,3 V, 600 mA, 4–50 V ein, Ruhestrom max. 0,1 mA ohne Last); EN offen | TI **TPS62177** (3,3 V fest, 500 mA, 4,75–28 V, Sleep-Mode 4,8 µA typ.) |
-  | 5 V geschaltet | Pololu **D36V6F5** (5 V, 600 mA, 5,2–50 V ein); EN an GPIO 5 | TI TPS62175 (einstellbar) oder wie Prototyp |
+  | Schiene | Prototyp (Bastelgarage) | Alternative | eigene Platine (zu prüfen) |
+  |---|---|---|---|
+  | 3,3 V dauernd | **S09 3,3 V** (purecrea, CHF 4.90): Buck-Boost, 3–15 V ein, 600 mA, Ruhestrom unter 200 µA, 75 %; EN fest an VIN+ | Pololu D36V6F3 (Ruhestrom max. 0,1 mA) | TI **TPS62177** (3,3 V fest, 500 mA, 4,75–28 V, Sleep-Mode 4,8 µA typ.) |
+  | 5 V geschaltet | **S09 5 V** (purecrea, CHF 4.90): Buck-Boost, 3–15 V ein, 600 mA, Ruhestrom unter 200 µA; EN an GPIO 5 | Pololu D36V6F5 (aus unter 2 µA typ.) | TI TPS62175 (einstellbar) oder wie Prototyp |
 
-  - **3,3 V:** Der Ruhestrom des D36V6F3 (bis 0,1 mA bei rund 7,4 V) kostet in 4 Wochen
-    höchstens etwa 0,5 Wh. Die 600 mA reichen für die WLAN-Spitzen des ESP32-S3 bei
-    der Initialisierung, dazu ein Puffer-Elko (z. B. 220 µF) am 3,3-V-Ausgang. Der
-    TPS62177 drückt den Ruhestrom auf die Platine auf wenige µA.
+  Quelle S09: Produktseiten bastelgarage.ch (Typ „S09 V8.0“). Chip und Datenblatt sind
+  dort nicht angegeben.
+  - **3,3 V:** Der Ruhestrom des S09 (unter 200 µA bei rund 7,4 V) kostet in 4 Wochen
+    höchstens etwa 1 Wh, der Wirkungsgrad von 75 % zählt nur in den Wachzeiten. Die 600 mA
+    reichen für die WLAN-Spitzen des ESP32-S3 bei der Initialisierung, dazu ein Puffer-Elko
+    (z. B. 220 µF) am 3,3-V-Ausgang. Der TPS62177 drückt den Ruhestrom auf der Platine auf
+    wenige µA.
   - **5 V:** Last rund 350 mA im ungünstigsten Fall (RP2040, Laser, bis 3 Pixel, R-50C,
-    Füllstandsensor); das Kit hängt an der 12-V-Leitung. EN unter rund 1,25 V schaltet ab,
-    abgeschaltet unter 2 µA typ. (Pololu-Angabe für die D36V6-Reihe). EN ist ab Werk aktiv,
-    deshalb **100 kΩ von EN nach GND**: Im Reset oder ohne ESP32 bleibt die 5-V-Schiene aus,
-    GPIO 5 HIGH schaltet sie ein. Bei leerem Akku (6 V) liegt der Eingang noch über der
-    Mindestspannung von 5,2 V; ob 5 V unter Last halten, am Aufbau prüfen.
+    Füllstandsensor); das Kit hängt an der 12-V-Leitung. EN HIGH = ein (laut Händler „für
+    dauernden Betrieb EN mit VIN+ verbinden“). Verhalten bei offenem EN und Strom bei
+    abgeschaltetem EN sind nicht angegeben, deshalb **100 kΩ von EN nach GND**: Im Reset
+    oder ohne ESP32 bleibt die 5-V-Schiene aus, GPIO 5 HIGH schaltet sie ein. Am Muster
+    messen: Strom mit EN aus, Schwelle von EN (3,3 V vom GPIO muss reichen), 5 V unter Last
+    bei 6 V Akkuspannung. Als Buck-Boost hält der S09 die 5 V auch bei leerem Akku.
 - **GPIO-Belegung ESP32-S3-WROOM-1-N8 (Vorschlag 2026-12-14):**
 
   | GPIO | Funktion | Bemerkung |
