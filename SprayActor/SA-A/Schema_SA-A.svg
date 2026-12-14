@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1000" role="img" aria-label="Schema SA-A (Entwurf): 2S-Akku versorgt dauernd einen 3,3-V-Wandler für ESP32-S3, RFM95 und ADXL362; ein Relais mit BS170 schaltet die Akku-Schiene für Pan-Servo und die 12-V-Leitung der Kupplung, ein 5-V-Wandler mit Enable die 5-V-Schiene für Kupplung und Füllstandsensor; auf dem Pan sitzen Pose-Kopf und Kit-01-Sprühkopf gestapelt." font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1120" role="img" aria-label="Schema SA-A (Entwurf): 2S-Akku versorgt dauernd einen 3,3-V-Wandler für ESP32-S3, RFM95 und ADXL362; ein Relais mit BS170 schaltet die Akku-Schiene für Pan-Servo und die 12-V-Leitung der Kupplung, ein 5-V-Wandler mit Enable die 5-V-Schiene für Kupplung und Füllstandsensor; auf dem Pan sitzen Pose-Kopf und Kit-01-Sprühkopf gestapelt." font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif">
   <defs>
     <g id="gnd" stroke="#1f2933" stroke-width="2" stroke-linecap="round">
       <line x1="-11" y1="0" x2="11" y2="0"/>
@@ -8,8 +8,8 @@
   </defs>
 
   <!-- Blatt -->
-  <rect x="0" y="0" width="1400" height="1000" rx="14" fill="#fbfcfd"/>
-  <rect x="12" y="12" width="1376" height="976" rx="10" fill="none" stroke="#d5dbe1" stroke-width="1.5"/>
+  <rect x="0" y="0" width="1400" height="1120" rx="14" fill="#fbfcfd"/>
+  <rect x="12" y="12" width="1376" height="1096" rx="10" fill="none" stroke="#d5dbe1" stroke-width="1.5"/>
   <text x="40" y="46" font-size="20" font-weight="700" fill="#101418">SA-A · SprayActor mit Akku</text>
   <text x="320" y="46" font-size="13" fill="#5b6672">Speisung, Steuerung und Kopf-Stapel · Entwurf 2026-12-14 · Prinzip, nicht aufgebaut</text>
 
@@ -191,6 +191,8 @@
     <text x="922" y="494">AUX 1 · SCL GPIO7</text>
     <text x="922" y="512" fill="#1f9d55" font-size="10">I2C oder seriell</text>
     <text x="922" y="524" fill="#1f9d55" font-size="10">Pull-ups im Schlaf: offen</text>
+    <text x="922" y="760" fill="#5b6672" font-size="10">EN · GPIO0 · GPIO43/44 · USB 19/20</text>
+    <text x="922" y="772" fill="#5b6672" font-size="10">→ Programmieren (unten)</text>
   </g>
   <text x="815" y="676" text-anchor="middle" font-size="10" fill="#5b6672">16 Signal-Pins · frei: 3, 45, 46 (Strapping)</text>
 
@@ -200,12 +202,37 @@
   <polyline points="650,692 700,692" stroke="#1f2933" stroke-width="2" fill="none"/>
   <polyline points="350,810 385,810 385,785 700,785" stroke="#1f2933" stroke-width="2" fill="none"/>
 
-  <!-- Programmieren (temporär) -->
-  <rect x="420" y="796" width="262" height="76" rx="10" fill="#fffbe6" stroke="#1f2933" stroke-width="1.6" stroke-dasharray="6 4"/>
-  <text x="434" y="816" font-size="13" font-weight="700" fill="#101418">Programmieren seriell (temporär)</text>
-  <text x="434" y="832" font-size="10" fill="#5b6672">Leiste GND · TX=GPIO43 · RX=GPIO44 → Adapter 3,3 V</text>
-  <text x="434" y="846" font-size="10" fill="#5b6672">gekreuzt, Adapter liefert keine 3,3 V · danach OTA</text>
-  <text x="434" y="860" font-size="10" fill="#5b6672">fest: EN 10 kΩ/1 µF + RESET, GPIO0 10 kΩ + BOOT</text>
+  <!-- Programmieren seriell -->
+  <rect x="420" y="806" width="560" height="190" rx="10" fill="#fffbe6" stroke="#1f2933" stroke-width="1.6"/>
+  <text x="434" y="826" font-size="13" font-weight="700" fill="#101418">Programmieren seriell</text>
+  <text x="600" y="826" font-size="10" fill="#5b6672">Leiste temporär (gestrichelt) · EN- und BOOT-Beschaltung fest · danach OTA</text>
+  <rect x="440" y="842" width="160" height="104" rx="8" fill="none" stroke="#1f2933" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="448" y="858" font-size="11" font-weight="700" fill="#101418">J-PROG (temporär)</text>
+  <rect x="450" y="866" width="22" height="70" rx="3" fill="#eef2f6" stroke="#1f2933" stroke-width="1.6"/>
+  <circle cx="461" cy="878" r="5" fill="#111"/><circle cx="461" cy="901" r="5" fill="#d9a400" stroke="#1f2933"/><circle cx="461" cy="924" r="5" fill="#1f9d55" stroke="#1f2933"/>
+  <g font-size="10" fill="#101418"><text x="478" y="882">1 GND</text><text x="478" y="905">2 GPIO43 U0TXD</text><text x="478" y="928">3 GPIO44 U0RXD</text></g>
+  <g font-size="9.5" fill="#5b6672"><text x="448" y="960">USB-Seriell 3,3 V (CP2102/CH340):</text><text x="448" y="972">Adapter-RX an Pin 2, Adapter-TX an Pin 3</text><text x="448" y="984">Adapter liefert KEINE 3,3 V</text></g>
+  <rect x="676.0" y="843" width="48" height="18" rx="9" fill="#2e7d32"/><text x="700" y="856" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">3V3</text>
+  <line x1="700" y1="861" x2="700" y2="868" stroke="#1f2933" stroke-width="2"/>
+  <rect x="693" y="868" width="14" height="24" rx="2" fill="#fff" stroke="#1f2933" stroke-width="1.8"/><text x="712" y="884.0" font-size="10" fill="#5b6672">10 kΩ</text>
+  <line x1="700" y1="892" x2="700" y2="924" stroke="#1f2933" stroke-width="2"/>
+  <circle cx="700" cy="904" r="3.5" fill="#1f2933"/>
+  <line x1="700" y1="904" x2="752" y2="904" stroke="#1f2933" stroke-width="2"/>
+  <rect x="752.0" y="895" width="44" height="18" rx="9" fill="#1f2933"/><text x="774" y="908" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">EN</text>
+  <polyline points="700,904 660,904 660,916" stroke="#1f2933" stroke-width="2" fill="none"/>
+  <line x1="648" y1="916" x2="672" y2="916" stroke="#1f2933" stroke-width="2.6"/><line x1="648" y1="922" x2="672" y2="922" stroke="#1f2933" stroke-width="2.6"/>
+  <line x1="660" y1="922" x2="660" y2="934" stroke="#1f2933" stroke-width="2"/><use href="#gnd" x="660" y="934"/>
+  <text x="644" y="922" text-anchor="end" font-size="10" fill="#5b6672">1 µF</text>
+  <line x1="700" y1="924" x2="700" y2="930" stroke="#1f2933" stroke-width="2"/><circle cx="700" cy="933" r="3" fill="#fbfcfd" stroke="#1f2933" stroke-width="1.8"/><circle cx="700" cy="953" r="3" fill="#fbfcfd" stroke="#1f2933" stroke-width="1.8"/><line x1="709" y1="929" x2="709" y2="957" stroke="#1f2933" stroke-width="2.2"/><line x1="709" y1="943" x2="717" y2="943" stroke="#1f2933" stroke-width="2"/><line x1="717" y1="937" x2="717" y2="949" stroke="#1f2933" stroke-width="2"/><text x="722" y="947" font-size="10" font-weight="700" fill="#101418">RESET</text><line x1="700" y1="956" x2="700" y2="964" stroke="#1f2933" stroke-width="2"/><use href="#gnd" x="700" y="964"/>
+  <rect x="856.0" y="843" width="48" height="18" rx="9" fill="#2e7d32"/><text x="880" y="856" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">3V3</text>
+  <line x1="880" y1="861" x2="880" y2="868" stroke="#1f2933" stroke-width="2"/>
+  <rect x="873" y="868" width="14" height="24" rx="2" fill="#fff" stroke="#1f2933" stroke-width="1.8"/><text x="892" y="884.0" font-size="10" fill="#5b6672">10 kΩ</text>
+  <line x1="880" y1="892" x2="880" y2="924" stroke="#1f2933" stroke-width="2"/>
+  <circle cx="880" cy="904" r="3.5" fill="#1f2933"/>
+  <line x1="880" y1="904" x2="922" y2="904" stroke="#1f2933" stroke-width="2"/>
+  <rect x="922.0" y="895" width="48" height="18" rx="9" fill="#1f2933"/><text x="946" y="908" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">GPIO0</text>
+  <line x1="880" y1="924" x2="880" y2="930" stroke="#1f2933" stroke-width="2"/><circle cx="880" cy="933" r="3" fill="#fbfcfd" stroke="#1f2933" stroke-width="1.8"/><circle cx="880" cy="953" r="3" fill="#fbfcfd" stroke="#1f2933" stroke-width="1.8"/><line x1="889" y1="929" x2="889" y2="957" stroke="#1f2933" stroke-width="2.2"/><line x1="889" y1="943" x2="897" y2="943" stroke="#1f2933" stroke-width="2"/><line x1="897" y1="937" x2="897" y2="949" stroke="#1f2933" stroke-width="2"/><text x="902" y="947" font-size="10" font-weight="700" fill="#101418">BOOT</text><line x1="880" y1="956" x2="880" y2="964" stroke="#1f2933" stroke-width="2"/><use href="#gnd" x="880" y="964"/>
+  <text x="640" y="988" font-size="9.5" fill="#5b6672">Flashen: BOOT halten, RESET tippen, BOOT loslassen</text>
 
   <!-- ============ Kupplung + Servo (rechts) ============ -->
   <text x="990" y="84" font-size="13" font-weight="700" fill="#5b6672" letter-spacing="0.5">PAN + KUPPLUNG</text>
@@ -314,6 +341,7 @@
   <text x="1234" y="804" font-size="10" fill="#5b6672">(kein Trockenlauf)</text>
 
   <!-- ============ Legende ============ -->
+  <g transform="translate(0,120)">
   <g font-size="11" fill="#101418">
     <text x="40" y="884" font-size="13" font-weight="700" fill="#5b6672" letter-spacing="0.5">NETZE</text>
     <rect x="40" y="896" width="64" height="18" rx="9" fill="#8a3b00"/><text x="72" y="909" text-anchor="middle" fill="#fff" font-weight="700" font-size="10">AKKU</text>
@@ -325,5 +353,6 @@
     <text x="560" y="909">Dauernd wach: 3,3-V-Wandler, ESP32 (Light Sleep), RFM95, ADXL362.</text>
     <text x="560" y="933">Im Schlaf stromlos: Pan-Servo, Kupplung mit allen Köpfen, Füllstandsensor.</text>
     <text x="560" y="957">Plusleitung geschaltet, Masse durchgehend (Datenleitungen). * = Wert ist Vorschlag.</text>
+  </g>
   </g>
 </svg>
