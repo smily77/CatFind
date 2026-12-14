@@ -8,7 +8,8 @@
 //   n = 0 Sprühen, 1 Laser, 2 Pixel, 3 Kopf-Status;  B = Adressblock aus J1/J2
 //
 // Register (wie bei Feetech-Servos):
-//   0/1  Firmware major/minor        3/4  Modellnummer 0x5301 (little-endian)
+//   0/1  Firmware major/minor        3/4  Modellnummer (little-endian): 0x53 = Sprühkopf,
+//                                         tiefes Byte = Kopfart (0x01 Kit 02, 0x02 Kit 01)
 //   5    ID                          42   Befehl: Sprühen/Laser 1 Byte (1 = EIN, 0 = AUS),
 //                                         Pixel 5 Byte (Nr 0..3 / 255 = alle, R, G, B, Helligkeit)
 // Unterstützt: PING (0x01), READ (0x02), WRITE (0x03, nur an eigene IDs, mit Antwort),
@@ -21,6 +22,9 @@
 // Adresse: Jumper zwischen zwei benachbarten Pins, der zweite Pin ist ein LOW-Ausgang
 //   J1: GP5 (Eingang, Pull-up) <-> GP6 (Ausgang LOW)   gesteckt = Bit 0
 //   J2: GP7 (Eingang, Pull-up) <-> GP8 (Ausgang LOW)   gesteckt = Bit 1
+// Kopfart: J3: GP9 (Eingang, Pull-up) <-> GP10 (Ausgang LOW)
+//   offen = Kit-02-Kopf (ZC005, 5 V) -> Modell 0x5301
+//   gesteckt = Kit-01-Kopf (ZC004, 7,4 V über Step-down aus 12 V) -> Modell 0x5302
 //
 // Test ohne Bus über USB (115200): "s1"/"s0" Sprühen, "l1"/"l0" Laser,
 //   "p <nr> <r> <g> <b> <hell>" Pixel, "i" Info.
@@ -32,8 +36,10 @@
 
 // ── Version / Modell ─────────────────────────────────────────────────────────
 #define FW_MAJOR        1
-#define FW_MINOR        2
-#define MODEL_ID        0x5301        // 'S' + Version 1 = Sprühkopf v1
+#define FW_MINOR        3
+#define MODEL_CLASS     0x53          // 'S' = Sprühkopf (hohes Byte der Modellnummer)
+#define HEAD_KIT02      0x01          // Kopfart, J3 offen
+#define HEAD_KIT01      0x02          // Kopfart, J3 gesteckt
 
 // ── Pins ─────────────────────────────────────────────────────────────────────
 #define PIN_BUS_TX      0             // UART0 TX, über 1 kΩ auf die Bus-Leitung
@@ -45,6 +51,8 @@
 #define PIN_J1_GND      6
 #define PIN_J2_IN       7
 #define PIN_J2_GND      8
+#define PIN_J3_IN       9
+#define PIN_J3_GND      10
 #define PIN_ONBOARD_LED 16            // WS2812 auf dem RP2040-Zero (Statusanzeige)
 
 // ── Bus ──────────────────────────────────────────────────────────────────────
@@ -74,6 +82,8 @@ Adafruit_NeoPixel onboard(1, PIN_ONBOARD_LED, NEO_RGB + NEO_KHZ800);   // Zero-L
 
 uint8_t  block = 0;
 uint8_t  baseId = ID_BASE;
+uint8_t  headType = HEAD_KIT02;
+uint16_t modelId = (MODEL_CLASS << 8) | HEAD_KIT02;
 bool     sprayOn = false, laserOn = false;
 uint32_t sprayOnMs = 0, laserOnMs = 0;
 uint8_t  pix[NUM_PIXELS][4];          // R, G, B, Helligkeit (für Lesen + Anzeige)
@@ -169,14 +179,22 @@ uint8_t readBlock() {
   return b;
 }
 
+// Kopfart aus J3 (wird zusammen mit J1/J2 einmal beim Start gelesen)
+uint8_t readHeadType() {
+  pinMode(PIN_J3_GND, OUTPUT); digitalWrite(PIN_J3_GND, LOW);
+  pinMode(PIN_J3_IN, INPUT_PULLUP);
+  delay(1);
+  return digitalRead(PIN_J3_IN) == LOW ? HEAD_KIT01 : HEAD_KIT02;
+}
+
 // ── Register lesen ───────────────────────────────────────────────────────────
 // Ein Byte des virtuellen Registers 'addr' der Funktion 'f'. false = nicht vorhanden.
 bool regByte(Func f, uint8_t addr, uint8_t& v) {
   switch (addr) {
     case 0: v = FW_MAJOR; return true;
     case 1: v = FW_MINOR; return true;
-    case 3: v = MODEL_ID & 0xFF; return true;
-    case 4: v = MODEL_ID >> 8; return true;
+    case 3: v = modelId & 0xFF; return true;
+    case 4: v = modelId >> 8; return true;
     case 5: v = baseId + f; return true;
   }
   if (f == F_SPRAY && addr == REG_CMD) { v = sprayOn ? 1 : 0; return true; }
@@ -296,8 +314,10 @@ void pollBus() {
 
 // ── USB-Test ohne Bus ────────────────────────────────────────────────────────
 void printInfo() {
-  Serial.printf("Spruehkopf FW %d.%d, Modell 0x%04X, Block %u (J1=%s, J2=%s), IDs %u..%u\n",
-                FW_MAJOR, FW_MINOR, MODEL_ID, block,
+  Serial.printf("Spruehkopf FW %d.%d, Modell 0x%04X = %s (J3=%s), Block %u (J1=%s, J2=%s), IDs %u..%u\n",
+                FW_MAJOR, FW_MINOR, modelId,
+                headType == HEAD_KIT01 ? "Kit 01 (ZC004)" : "Kit 02 (ZC005)",
+                headType == HEAD_KIT01 ? "gesteckt" : "offen", block,
                 (block & 1) ? "gesteckt" : "offen", (block & 2) ? "gesteckt" : "offen",
                 baseId, baseId + 3);
   Serial.printf("  Spruehen %s, Laser %s\n", sprayOn ? "EIN" : "AUS", laserOn ? "EIN" : "AUS");
@@ -334,6 +354,8 @@ void setup() {
 
   block  = readBlock();
   baseId = ID_BASE + 4 * block;
+  headType = readHeadType();
+  modelId = (MODEL_CLASS << 8) | headType;
 
   pixels.begin(); pixels.clear(); pixels.show();
   onboard.begin(); onboard.clear(); onboard.show();
