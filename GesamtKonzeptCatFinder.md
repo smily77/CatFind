@@ -1394,8 +1394,8 @@ braucht es nur, wenn ein Actor ausser Funkreichweite steht.
 
 ### Aktor-Hardware
 - **Bestückung:** ESP32-S3, RFM95, Servo ST3020 für den Turm, Ziel-Laser, Sprüh-Kit
-  (Bambu Lab Electric Water Spray Kit 01, Modell B-ZC004), LP40B für die Pose und ADXL362
-  als Bewegungssensor.
+  (Bambu Lab Electric Water Spray Kit 01, Modell B-ZC004), ein Pose-Kopf an der Kupplung
+  (siehe „Pose-Kopf“) und ADXL362 als Bewegungssensor.
 - **ESP32 im Light Sleep statt Tiefschlaf:** ca. 0,8 mA, Wecken in 1–3 ms, RAM mit Karte
   und Pose bleibt erhalten. Tiefschlaf spart in 4 Wochen nur rund 1,6 Wh und kostet
   200–500 ms Start.
@@ -1406,16 +1406,16 @@ braucht es nur, wenn ein Actor ausser Funkreichweite steht.
   am Aufbau gemessen. Die 0,8 mA im Energiebudget bleiben bis dahin stehen.
 - **Antenne:** Die Modulantenne des WROOM-1 sitzt am Gehäuserand, weg vom Wassertank. Die
   Variante WROOM-1U nimmt eine externe Antenne.
-- **Pins:** Der Actor braucht rund 18: RFM95 6, ADXL362 2, Servobus 2, LP40B 2, MOSFETs 4,
+- **Pins:** Der Actor braucht rund 18: RFM95 6, ADXL362 2, Servobus 2, Pose-Kopf über AUX 2, MOSFETs 4,
   Füllstand 1, Akkuspannung 1.
 - **Keine Dev-Boards:** nacktes Modul auf einer kleinen eigenen Trägerplatine mit 3,3-V-Wandler
   mit sehr kleinem Eigenverbrauch, Abblockkondensatoren, EN und BOOT sowie USB-Pads.
   Ein passendes fertiges Trägerboard ist nicht bekannt. Für erste Funktionstests reicht ein
   S3-Board, für die Strommessung nicht. Es gibt keinen USB-Chip und keine Dauer-LEDs.
   Ein AMS1117 allein käme an 7,4 V auf rund 25 Wh in 4 Wochen.
-- **MOSFETs statt Relais:** Servo, Laser, LP40B und Sprüh-Kit sind im Schlaf stromlos.
+- **MOSFETs statt Relais:** Servo, Laser, Pose-Kopf und Sprüh-Kit sind im Schlaf stromlos.
   Der Motor des Sprüh-Kits braucht eine Freilaufdiode.
-  - **Plusleitung schalten:** Servo und LP40B hängen über Datenleitungen am ESP32. Würde ihre
+  - **Plusleitung schalten:** Servo und Pose-Kopf hängen über Datenleitungen am ESP32. Würde ihre
     Masse getrennt, könnte der Strom über diese Leitungen fliessen.
   - **Prototyp:** Vorhandene 2SJ175 (P-Kanal, 60 V, 10 A). Je Kanal ein BC547 als Treiber,
     10 kΩ vom GPIO zur Basis, rund 100 kΩ von der Basis nach Masse und 100 kΩ vom Gate
@@ -1425,7 +1425,7 @@ braucht es nur, wenn ein Actor ausser Funkreichweite steht.
     Kit reicht, zeigt die Strommessung.
   - **Nicht geeignet:** IRF840 (braucht 10 V am Gate, 0,85 Ω) und IRF520-Module (ebenfalls
     rund 10 V am Gate). Fertige Module schalten meist die Masse und passen deshalb nicht für
-    Servo und LP40B.
+    Servo und Pose-Kopf.
   - **Serie:** Für einen späteren Serienaufbau kommt ein kleinerer, modernerer Typ infrage.
 - **Servo:** Nach dem Einschalten zuerst die Ist-Position lesen, erst dann das Drehmoment
   aktivieren.
@@ -1435,15 +1435,40 @@ braucht es nur, wenn ein Actor ausser Funkreichweite steht.
 - **Akku 2S (7,4 V) als Systemspannung (Vorschlag):** Das Kit läuft mit 7,4 V und der
   Servo ST3020 mit 6–12 V. Damit entfällt voraussichtlich eine eigene 12-V-Schiene.
   60 Wh entsprechen etwa 2S3P mit 18650-Zellen.
-- **LP40B auf dem Drehturm, kein LD06 und kein Radar:** LD06 und Radar würden das Budget
-  sprengen. Der Aktor bleibt reine Wirkeinheit, der Turm-Lidar dient der Pose.
+- **Pose-Kopf auf dem Drehturm, kein LD06 und kein Radar:** LD06 und Radar würden das Budget
+  sprengen. Der Aktor bleibt reine Wirkeinheit, der Pose-Kopf dient der Pose.
 
 ### Pose und Wartung
-Die Pose kommt von einem Lidar auf dem Drehturm, zum Beispiel dem LP40B oder einem
-ähnlichen Sensor. Der Rundumschwenk gegen die RasenKarte ist am PA2 erprobt und lieferte
-dort auch ohne LD06-Daten eine eindeutige Pose. Beim Aktor entfällt aber die heutige
-Gegenprüfung LD06 gegen LP40B, die Fehler des Turmwinkels erkennt. Dafür braucht es
-einen Ersatz.
+Die Pose kommt von einem Entfernungsmesser auf dem Drehturm (Pose-Kopf, siehe unten). Der
+Rundumschwenk gegen die RasenKarte ist am PA2 mit dem LP40B erprobt und lieferte dort auch
+ohne LD06-Daten eine eindeutige Pose. Beim Aktor entfällt aber die heutige Gegenprüfung
+LD06 gegen LP40B, die Fehler des Turmwinkels erkennt. Dafür braucht es einen Ersatz.
+
+**Pose-Kopf (User-Entscheid 2026-12-14).** Die Pose misst ein Entfernungsmesser-Kopf an der
+Kupplung (siehe „Kupplung und Bus-Köpfe“ und `EPF/Koepfe.md`), kein fest verbauter LP40B.
+Das gilt auch für die anderen SA-Varianten.
+- **Stapeln:** Der Pose-Kopf sitzt unten, der Sprühkopf obendrauf. Der Pose-Kopf muss
+  deshalb kaskadierbar sein. Er dreht mit der Düse, Mess- und Schussrichtung haben damit
+  denselben Bezug.
+- **Leitung:** Die Entfernung läuft über die AUX-Leitungen (I2C oder seriell), **nicht über
+  den Servobus**. Den Servobus braucht der Aktor bei jedem Einsatz (Pan, Tilt, Sprühkopf),
+  den Pose-Kopf nur bei der Initialisierung oder nachdem der Aktor versetzt wurde.
+- **Möglichkeiten:**
+
+  | Kopf | Leitung | Stand |
+  |---|---|---|
+  | TF1 TOFSense-F | I2C | vorhanden, Reichweite für den Rasen fraglich |
+  | RF2 X40 | seriell (AUX) | vorhanden; seriell nur ein Kopf pro Stapel |
+  | R-50C (Gehäuse `EPF/Heads/3D/R50C`) | I2C (0x51) nach Umstellung | künftig; I2C am Modul noch nicht getestet |
+  | weiterer X40-ähnlicher Entfernungsmesser | I2C über RP2040 als Brücke | künftig, Idee |
+
+  RF1 (SEN0366) ist nicht kaskadierbar und kommt nur infrage, wenn er oben eine Kupplung
+  bekommt. Die Reichweite reicht laut User beim R-50C und bei den Rangefindern.
+- **I2C bevorzugt:** Mehrere I2C-Köpfe können im selben Stapel arbeiten und werden per
+  I2C-Scan erkannt.
+- **Offen:** Strom über die I2C-Pull-ups, wenn die Köpfe im Schlaf stromlos sind (ein
+  stromloser Kopf würde über SDA/SCL halb mitversorgt). Der ADXL362 hängt an SPI, nicht
+  an I2C, und ist davon nicht betroffen.
 
 Ein Schwenk dauert rund 35 s und passt nicht zum Sofort-Einsatz. Die Pose bleibt deshalb
 gespeichert, was die heutige Regel «keine NVS-Pose nach dem Boot» für diesen Aktor ablöst.
@@ -1459,7 +1484,7 @@ nicht, weil er rund 350 µA braucht und keine Schwelle und keinen Interrupt hat.
 - **Ohne Strom:** Der Sensor überwacht dann nicht. Nach jedem Einschalten gilt die
   gespeicherte Pose deshalb als ungültig.
 
-**Mögliche Variante: Lidar C1 statt LP40B (noch nicht entschieden).** Der C1 ist ausser als
+**Mögliche Variante: Lidar C1 statt Pose-Kopf (noch nicht entschieden).** Der C1 ist ausser als
 Pose-Referenz für die Radare kaum noch nötig und könnte auf dem Turm sitzen.
 - **Vorteile:** Die Pose kommt ohne Schwenk, und der Sensor misst im selben Bezug wie die
   Düse. Zwei Scans bei 90° Servo-Unterschied könnten die Gegenprüfung des Turmwinkels ersetzen.
@@ -1598,7 +1623,8 @@ Abstand. So lange bliebe der Aktor nicht wach, die Grenze dient nur dem Zählen.
 - SA-Basis: Standort, Reichweite, Darstellung auf dem Bus (HB, Gerätenummer).
   Eine neue Nummer bedeutet heute `deviceCount` und Neuflashen aller Geräte.
 - Paketformat und Signaturverfahren festlegen.
-- Turm-Lidar: LP40B oder ein anderer Sensor, Ersatz für die Gegenprüfung durch den LD06,
+- Pose-Kopf: Wahl des Sensors (TF1, RF2, R-50C, weiterer Rangefinder), I2C-Pull-ups im
+  Schlaf, Ersatz für die Gegenprüfung durch den LD06,
   Stromverbrauch und Dauer des Schwenks. Die C1-Variante ist optional und wird erst später
   allenfalls getestet.
 
