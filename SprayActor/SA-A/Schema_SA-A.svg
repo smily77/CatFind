@@ -1,0 +1,322 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1000" role="img" aria-label="Schema SA-A (Entwurf): 2S-Akku versorgt dauernd einen 3,3-V-Wandler für ESP32-S3, RFM95 und ADXL362; ein Relais mit BS170 schaltet die Akku-Schiene für Pan-Servo und die 12-V-Leitung der Kupplung, ein 5-V-Wandler mit Enable die 5-V-Schiene für Kupplung und Füllstandsensor; auf dem Pan sitzen Pose-Kopf und Kit-01-Sprühkopf gestapelt." font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <g id="gnd" stroke="#1f2933" stroke-width="2" stroke-linecap="round">
+      <line x1="-11" y1="0" x2="11" y2="0"/>
+      <line x1="-7" y1="5" x2="7" y2="5"/>
+      <line x1="-3" y1="10" x2="3" y2="10"/>
+    </g>
+  </defs>
+
+  <!-- Blatt -->
+  <rect x="0" y="0" width="1400" height="1000" rx="14" fill="#fbfcfd"/>
+  <rect x="12" y="12" width="1376" height="976" rx="10" fill="none" stroke="#d5dbe1" stroke-width="1.5"/>
+  <text x="40" y="46" font-size="20" font-weight="700" fill="#101418">SA-A · SprayActor mit Akku</text>
+  <text x="320" y="46" font-size="13" fill="#5b6672">Speisung, Steuerung und Kopf-Stapel · Entwurf 2026-12-14 · Prinzip, nicht aufgebaut</text>
+
+  <!-- ============ Speisung (links) ============ -->
+  <text x="40" y="84" font-size="13" font-weight="700" fill="#5b6672" letter-spacing="0.5">SPEISUNG</text>
+
+  <!-- Akku -->
+  <rect x="40" y="96" width="200" height="80" rx="10" fill="#fff4e6" stroke="#1f2933" stroke-width="1.8"/>
+  <text x="140" y="128" text-anchor="middle" font-size="16" font-weight="700" fill="#101418">Akku 2S</text>
+  <text x="140" y="148" text-anchor="middle" font-size="12" fill="#5b6672">6–8,4 V · ca. 60 Wh (2S3P 18650)</text>
+  <line x1="240" y1="122" x2="300" y2="122" stroke="#8a3b00" stroke-width="3"/>
+  <rect x="300" y="110" width="76" height="24" rx="12" fill="#8a3b00"/>
+  <text x="338" y="127" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">AKKU</text>
+  <line x1="140" y1="176" x2="140" y2="190" stroke="#1f2933" stroke-width="2"/>
+  <use href="#gnd" x="140" y="190"/>
+
+  <!-- 3,3-V-Wandler -->
+  <rect x="40" y="222" width="320" height="70" rx="10" fill="#eef7ee" stroke="#1f2933" stroke-width="1.8"/>
+  <text x="56" y="248" font-size="14" font-weight="700" fill="#101418">3,3-V-Wandler · dauernd an</text>
+  <text x="56" y="268" font-size="11" fill="#5b6672">sehr kleiner Ruhestrom (Typ offen) · kein AMS1117</text>
+  <text x="56" y="284" font-size="11" fill="#5b6672">ein: AKKU · aus: 3V3 → ESP32, RFM95, ADXL362</text>
+
+  <!-- Relais-Stufe -->
+  <rect x="40" y="316" width="320" height="270" rx="10" fill="#ffffff" stroke="#1f2933" stroke-width="1.8"/>
+  <text x="56" y="340" font-size="14" font-weight="700" fill="#101418">Akku-Schiene · Relais mit BS170</text>
+  <text x="56" y="357" font-size="11" fill="#5b6672">Prototyp · später Halbleiter (F5305S / #2810)</text>
+  <!-- Kontakt -->
+  <rect x="56" y="374" width="64" height="20" rx="10" fill="#8a3b00"/>
+  <text x="88" y="388" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">AKKU</text>
+  <line x1="120" y1="384" x2="190" y2="384" stroke="#8a3b00" stroke-width="2.6"/>
+  <circle cx="194" cy="384" r="4" fill="#fbfcfd" stroke="#1f2933" stroke-width="2"/>
+  <line x1="197" y1="382" x2="236" y2="368" stroke="#1f2933" stroke-width="2.6"/>
+  <circle cx="242" cy="384" r="4" fill="#fbfcfd" stroke="#1f2933" stroke-width="2"/>
+  <line x1="246" y1="384" x2="270" y2="384" stroke="#e07b00" stroke-width="2.6"/>
+  <rect x="270" y="374" width="80" height="20" rx="10" fill="#e07b00"/>
+  <text x="310" y="388" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">AKKU-S</text>
+  <text x="218" y="410" text-anchor="middle" font-size="11" fill="#5b6672">Kontakt K1</text>
+  <!-- Spule + Diode -->
+  <rect x="56" y="420" width="64" height="20" rx="10" fill="#8a3b00"/>
+  <text x="88" y="434" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">AKKU</text>
+  <polyline points="120,430 150,430 150,446" stroke="#8a3b00" stroke-width="2.2" fill="none"/>
+  <polyline points="150,430 200,430 200,452" stroke="#8a3b00" stroke-width="2.2" fill="none"/>
+  <circle cx="150" cy="430" r="3.5" fill="#8a3b00"/>
+  <rect x="138" y="446" width="24" height="40" rx="2" fill="#fff" stroke="#1f2933" stroke-width="2"/>
+  <line x1="138" y1="486" x2="162" y2="446" stroke="#1f2933" stroke-width="1.5"/>
+  <text x="130" y="462" text-anchor="end" font-size="11" font-weight="700" fill="#101418">K1</text>
+  <text x="130" y="476" text-anchor="end" font-size="10" fill="#5b6672">Spule</text>
+  <line x1="162" y1="466" x2="236" y2="390" stroke="#1f2933" stroke-width="1.3" stroke-dasharray="4 3"/>
+  <!-- Freilaufdiode, Kathode oben -->
+  <polygon points="190,476 210,476 200,460" fill="#1f2933"/>
+  <line x1="189" y1="459" x2="211" y2="459" stroke="#1f2933" stroke-width="2.4"/>
+  <line x1="200" y1="452" x2="200" y2="460" stroke="#1f2933" stroke-width="2"/>
+  <polyline points="200,476 200,496 150,496" stroke="#1f2933" stroke-width="2" fill="none"/>
+  <text x="216" y="472" font-size="11" fill="#5b6672">1N4148</text>
+  <line x1="150" y1="486" x2="150" y2="508" stroke="#1f2933" stroke-width="2"/>
+  <circle cx="150" cy="496" r="3.5" fill="#1f2933"/>
+  <!-- BS170 -->
+  <rect x="128" y="508" width="44" height="40" rx="6" fill="#eef2f6" stroke="#1f2933" stroke-width="1.8"/>
+  <text x="150" y="532" text-anchor="middle" font-size="11" font-weight="700" fill="#101418">BS170</text>
+  <line x1="150" y1="548" x2="150" y2="560" stroke="#1f2933" stroke-width="2"/>
+  <use href="#gnd" x="150" y="560"/>
+  <!-- Gate -->
+  <line x1="172" y1="528" x2="236" y2="528" stroke="#1f2933" stroke-width="2"/>
+  <rect x="236" y="521" width="36" height="14" rx="2" fill="#fff" stroke="#1f2933" stroke-width="1.8"/>
+  <text x="254" y="516" text-anchor="middle" font-size="10" fill="#5b6672">100 Ω</text>
+  <line x1="272" y1="528" x2="360" y2="528" stroke="#1f2933" stroke-width="2"/>
+  <circle cx="210" cy="528" r="3.5" fill="#1f2933"/>
+  <line x1="210" y1="528" x2="210" y2="540" stroke="#1f2933" stroke-width="2"/>
+  <rect x="203" y="540" width="14" height="26" rx="2" fill="#fff" stroke="#1f2933" stroke-width="1.8"/>
+  <text x="224" y="558" font-size="10" fill="#5b6672">100 kΩ</text>
+  <use href="#gnd" x="210" y="568"/>
+  <text x="300" y="548" text-anchor="middle" font-size="11" font-weight="700" fill="#101418">→ REL</text>
+
+  <!-- 5-V-Wandler -->
+  <rect x="40" y="610" width="320" height="110" rx="10" fill="#fdecec" stroke="#1f2933" stroke-width="1.8"/>
+  <text x="56" y="634" font-size="14" font-weight="700" fill="#101418">5-V-Schiene · Wandler mit Enable</text>
+  <text x="56" y="651" font-size="11" fill="#5b6672">Step-down aus AKKU · Enable statt Lastschalter (Vorschlag)</text>
+  <rect x="56" y="664" width="64" height="20" rx="10" fill="#8a3b00"/>
+  <text x="88" y="678" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">AKKU</text>
+  <line x1="120" y1="674" x2="150" y2="674" stroke="#8a3b00" stroke-width="2.4"/>
+  <rect x="150" y="660" width="90" height="48" rx="6" fill="#fff" stroke="#1f2933" stroke-width="1.8"/>
+  <text x="195" y="681" text-anchor="middle" font-size="12" font-weight="700" fill="#101418">Buck 5 V</text>
+  <text x="195" y="698" text-anchor="middle" font-size="10" fill="#5b6672">EN</text>
+  <line x1="240" y1="674" x2="270" y2="674" stroke="#c62828" stroke-width="2.4"/>
+  <rect x="270" y="664" width="80" height="20" rx="10" fill="#c62828"/>
+  <text x="310" y="678" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">5V-S</text>
+  <polyline points="195,708 195,714 300,714" stroke="#1f2933" stroke-width="2" fill="none"/>
+  <text x="304" y="704" font-size="11" font-weight="700" fill="#101418">→ EN5</text>
+
+  <!-- Akkuspannung -->
+  <rect x="40" y="744" width="320" height="104" rx="10" fill="#ffffff" stroke="#1f2933" stroke-width="1.8"/>
+  <text x="56" y="768" font-size="14" font-weight="700" fill="#101418">Akkuspannung</text>
+  <text x="56" y="785" font-size="11" fill="#5b6672">hochohmiger Teiler* (z. B. 1 MΩ / 470 kΩ, 100 nF)</text>
+  <rect x="56" y="800" width="64" height="20" rx="10" fill="#8a3b00"/>
+  <text x="88" y="814" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">AKKU</text>
+  <line x1="120" y1="810" x2="140" y2="810" stroke="#8a3b00" stroke-width="2"/>
+  <rect x="140" y="803" width="36" height="14" rx="2" fill="#fff" stroke="#1f2933" stroke-width="1.8"/>
+  <line x1="176" y1="810" x2="300" y2="810" stroke="#1f2933" stroke-width="2"/>
+  <circle cx="200" cy="810" r="3.5" fill="#1f2933"/>
+  <line x1="200" y1="810" x2="200" y2="818" stroke="#1f2933" stroke-width="2"/>
+  <rect x="193" y="818" width="14" height="16" rx="2" fill="#fff" stroke="#1f2933" stroke-width="1.8"/>
+  <use href="#gnd" x="200" y="836"/>
+  <text x="304" y="814" font-size="11" font-weight="700" fill="#101418">→ ADC</text>
+
+  <!-- ============ Funk + Sensor (Mitte links) ============ -->
+  <text x="420" y="84" font-size="13" font-weight="700" fill="#5b6672" letter-spacing="0.5">FUNK UND BEWEGUNG · 3V3 DAUERND</text>
+  <rect x="420" y="96" width="210" height="150" rx="10" fill="#f3eefc" stroke="#1f2933" stroke-width="1.8"/>
+  <text x="525" y="124" text-anchor="middle" font-size="16" font-weight="700" fill="#101418">RFM95</text>
+  <text x="525" y="142" text-anchor="middle" font-size="11" fill="#5b6672">SX1276 · 868 MHz FSK + Sequencer</text>
+  <text x="525" y="157" text-anchor="middle" font-size="11" fill="#5b6672">lauscht ~0,4 mA · weckt über DIO0</text>
+  <g font-size="11" fill="#101418" text-anchor="end">
+    <text x="622" y="182">SCK · MOSI · MISO</text>
+    <text x="622" y="200">NSS · RESET</text>
+    <text x="622" y="218">DIO0 (Wecken)</text>
+  </g>
+  <text x="430" y="236" font-size="10" fill="#5b6672">Antenne 868 MHz, Abstand zu WLAN</text>
+
+  <rect x="420" y="270" width="210" height="120" rx="10" fill="#f3eefc" stroke="#1f2933" stroke-width="1.8"/>
+  <text x="525" y="298" text-anchor="middle" font-size="16" font-weight="700" fill="#101418">ADXL362</text>
+  <text x="525" y="316" text-anchor="middle" font-size="11" fill="#5b6672">Bewegung · ~0,3 µA · fest im Gehäuse</text>
+  <g font-size="11" fill="#101418" text-anchor="end">
+    <text x="622" y="344">SPI (mit RFM95)</text>
+    <text x="622" y="362">CS</text>
+    <text x="622" y="380">INT1 (Wecken)</text>
+  </g>
+
+  <!-- SPI-Leitungen -->
+  <g stroke="#5a3fa0" stroke-width="2.2" fill="none">
+    <line x1="630" y1="178" x2="700" y2="178"/>
+    <line x1="630" y1="196" x2="700" y2="196"/>
+    <line x1="630" y1="214" x2="700" y2="214"/>
+    <polyline points="630,340 660,340 660,178"/>
+    <line x1="630" y1="358" x2="700" y2="358"/>
+    <line x1="630" y1="376" x2="700" y2="376"/>
+  </g>
+  <circle cx="660" cy="178" r="3.5" fill="#5a3fa0"/>
+  <text x="672" y="330" font-size="10" fill="#5a3fa0" transform="rotate(-90 672 330)">gemeinsamer SPI</text>
+
+  <!-- Füllstand -->
+  <g transform="translate(0,-10)">
+  <rect x="420" y="610" width="230" height="168" rx="10" fill="#e9f4fb" stroke="#1f2933" stroke-width="1.8"/>
+  <text x="436" y="634" font-size="14" font-weight="700" fill="#101418">Füllstand XKC-Y25-PNP</text>
+  <text x="436" y="651" font-size="11" fill="#5b6672">kapazitiv · ~5 mA · ~500 ms Ansprechzeit</text>
+  <rect x="436" y="664" width="60" height="20" rx="10" fill="#c62828"/>
+  <text x="466" y="678" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">5V-S</text>
+  <text x="504" y="678" font-size="11" fill="#5b6672">Wasser = 5 V an OUT</text>
+  <text x="436" y="706" font-size="11" fill="#101418">OUT</text>
+  <line x1="462" y1="702" x2="482" y2="702" stroke="#1f2933" stroke-width="2"/>
+  <rect x="482" y="695" width="36" height="14" rx="2" fill="#fff" stroke="#1f2933" stroke-width="1.8"/>
+  <text x="500" y="724" text-anchor="middle" font-size="10" fill="#5b6672">10 kΩ</text>
+  <line x1="518" y1="702" x2="650" y2="702" stroke="#1f2933" stroke-width="2"/>
+  <circle cx="560" cy="702" r="3.5" fill="#1f2933"/>
+  <line x1="560" y1="702" x2="560" y2="732" stroke="#1f2933" stroke-width="2"/>
+  <rect x="553" y="732" width="14" height="22" rx="2" fill="#fff" stroke="#1f2933" stroke-width="1.8"/>
+  <text x="574" y="748" font-size="10" fill="#5b6672">20 kΩ</text>
+  <use href="#gnd" x="560" y="756"/>
+  <text x="600" y="694" font-size="11" font-weight="700" fill="#101418">→ FILL</text>
+  </g>
+
+  <!-- ============ ESP32-S3 ============ -->
+  <rect x="700" y="96" width="230" height="700" rx="12" fill="#e8eefc" stroke="#1f2933" stroke-width="2"/>
+  <text x="815" y="606" text-anchor="middle" font-size="17" font-weight="700" fill="#101418">ESP32-S3</text>
+  <text x="815" y="625" text-anchor="middle" font-size="12" fill="#5b6672">WROOM-1-N8 · eigene Trägerplatine</text>
+  <text x="815" y="642" text-anchor="middle" font-size="11" fill="#5b6672">Light Sleep ~0,8 mA · 3V3 dauernd</text>
+  <text x="815" y="658" text-anchor="middle" font-size="11" fill="#5b6672">EN, BOOT, USB-Pads · keine Dauer-LED</text>
+  <g font-size="11" fill="#101418">
+    <text x="708" y="182">SCK</text><text x="708" y="200">MOSI · MISO</text><text x="708" y="218">NSS · RST · DIO0</text>
+    <text x="708" y="362">CS_ADXL</text><text x="708" y="380">INT1</text>
+    <text x="708" y="532">REL</text>
+    <text x="708" y="584">EN5</text>
+    <text x="708" y="696">FILL</text>
+    <text x="708" y="708" fill="#5b6672" font-size="10">Teiler = Last, kein Pull-up</text>
+    <text x="708" y="789">ADC (Akku)</text>
+  </g>
+  <g font-size="11" fill="#101418" text-anchor="end">
+    <text x="922" y="262">BUS TX (über 1 kΩ)</text>
+    <text x="922" y="292">BUS RX</text>
+    <text x="922" y="458">AUX 2 · SDA</text>
+    <text x="922" y="494">AUX 1 · SCL</text>
+    <text x="922" y="512" fill="#1f9d55" font-size="10">I2C oder seriell</text>
+    <text x="922" y="524" fill="#1f9d55" font-size="10">Pull-ups im Schlaf: offen</text>
+  </g>
+  <text x="815" y="676" text-anchor="middle" font-size="10" fill="#5b6672">rund 16 Pins · GPIO-Nummern offen</text>
+
+  <!-- Verbindungen links zum ESP -->
+  <polyline points="360,528 700,528" stroke="#1f2933" stroke-width="2" fill="none"/>
+  <polyline points="350,714 395,714 395,580 700,580" stroke="#1f2933" stroke-width="2" fill="none"/>
+  <polyline points="650,692 700,692" stroke="#1f2933" stroke-width="2" fill="none"/>
+  <polyline points="350,810 385,810 385,785 700,785" stroke="#1f2933" stroke-width="2" fill="none"/>
+
+  <!-- ============ Kupplung + Servo (rechts) ============ -->
+  <text x="990" y="84" font-size="13" font-weight="700" fill="#5b6672" letter-spacing="0.5">PAN + KUPPLUNG</text>
+
+  <!-- Servobus -->
+  <g stroke="#d9a400" stroke-width="2.6" fill="none">
+    <line x1="930" y1="258" x2="950" y2="258"/>
+    <line x1="984" y1="258" x2="1000" y2="258"/>
+    <polyline points="930,288 1000,288"/>
+    <line x1="1000" y1="258" x2="1000" y2="350"/>
+    <polyline points="1000,350 1080,350"/>
+    <polyline points="1000,350 1000,628 1060,628"/>
+  </g>
+  <rect x="950" y="251" width="34" height="14" rx="2" fill="#fff" stroke="#d9a400" stroke-width="2"/>
+  <text x="967" y="246" text-anchor="middle" font-size="10" fill="#5b6672">1 kΩ</text>
+  <circle cx="1000" cy="258" r="3.5" fill="#d9a400"/>
+  <circle cx="1000" cy="288" r="3.5" fill="#d9a400"/>
+  <circle cx="1000" cy="454" r="0" fill="none"/>
+  <circle cx="1000" cy="350" r="3.5" fill="#d9a400"/>
+  <text x="1006" y="282" font-size="10" fill="#9a7400">Servobus 1 Mbit/s</text>
+
+  <!-- AUX -->
+  <g stroke="#1f9d55" stroke-width="2" fill="none" stroke-dasharray="7 5">
+    <line x1="930" y1="454" x2="1089" y2="454"/>
+    <line x1="930" y1="490" x2="1089" y2="490"/>
+  </g>
+
+  <!-- Kupplung (Oberseite Pan) -->
+  <rect x="1080" y="330" width="120" height="230" rx="8" fill="#eef2f6" stroke="#1f2933" stroke-width="1.8"/>
+  <text x="1140" y="324" text-anchor="middle" font-size="12" font-weight="700" fill="#101418">Kupplung</text>
+  <g font-size="11" fill="#101418">
+    <circle cx="1096" cy="350" r="7" fill="#d9a400" stroke="#1f2933"/><text x="1110" y="354">5 BUS</text>
+    <circle cx="1096" cy="385" r="7" fill="#111" stroke="#1f2933"/><text x="1110" y="389">1 GND</text>
+    <circle cx="1096" cy="420" r="7" fill="#c62828" stroke="#1f2933"/><text x="1110" y="424">2 +5V</text>
+    <circle cx="1096" cy="454" r="7" fill="#d9a400" stroke="#1f2933"/><text x="1110" y="458">3 AUX 2·SDA</text>
+    <circle cx="1096" cy="490" r="7" fill="#1f9d55" stroke="#1f2933"/><text x="1110" y="494">4 AUX 1·SCL</text>
+    <circle cx="1096" cy="525" r="7" fill="#e07b00" stroke="#1f2933"/><text x="1110" y="529">6 +12V</text>
+  </g>
+  <!-- Netzanschlüsse an der Kupplung -->
+  <polyline points="1089,385 1066,385 1066,396" stroke="#111" stroke-width="2" fill="none"/>
+  <use href="#gnd" x="1066" y="396"/>
+  <rect x="1012" y="410" width="48" height="20" rx="10" fill="#c62828"/>
+  <text x="1036" y="424" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">5V-S</text>
+  <line x1="1060" y1="420" x2="1089" y2="420" stroke="#c62828" stroke-width="2.4"/>
+  <rect x="1012" y="515" width="56" height="20" rx="10" fill="#e07b00"/>
+  <text x="1040" y="529" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">AKKU-S</text>
+  <line x1="1068" y1="525" x2="1089" y2="525" stroke="#e07b00" stroke-width="2.4"/>
+
+  <!-- Pan-Servo -->
+  <rect x="1060" y="580" width="160" height="96" rx="10" fill="#ffffff" stroke="#1f2933" stroke-width="1.8"/>
+  <text x="1140" y="606" text-anchor="middle" font-size="14" font-weight="700" fill="#101418">ST3020 · Pan</text>
+  <text x="1140" y="624" text-anchor="middle" font-size="11" fill="#5b6672">6–12 V direkt an AKKU-S</text>
+  <text x="1140" y="640" text-anchor="middle" font-size="11" fill="#5b6672">Servobus · erst Ist lesen,</text>
+  <text x="1140" y="654" text-anchor="middle" font-size="11" fill="#5b6672">dann Drehmoment ein</text>
+  <text x="1140" y="670" text-anchor="middle" font-size="10" fill="#e07b00" font-weight="700">AKKU-S</text>
+  <text x="1140" y="694" text-anchor="middle" font-size="10" fill="#5b6672">Kupplung sitzt oben auf dem Pan</text>
+
+  <!-- ============ Kopf-Stapel (ganz rechts) ============ -->
+  <text x="1240" y="84" font-size="13" font-weight="700" fill="#5b6672" letter-spacing="0.5">KOPF-STAPEL</text>
+  <!-- Sprühkopf -->
+  <rect x="1240" y="96" width="130" height="190" rx="10" fill="#e8f6ef" stroke="#1f2933" stroke-width="1.8"/>
+  <text x="1305" y="118" text-anchor="middle" font-size="13" font-weight="700" fill="#101418">Kit-01-</text>
+  <text x="1305" y="134" text-anchor="middle" font-size="13" font-weight="700" fill="#101418">Sprühkopf</text>
+  <g font-size="10" fill="#5b6672" text-anchor="middle">
+    <text x="1305" y="154">RP2040 am Servobus</text>
+    <text x="1305" y="168">Modell 0x5302 (J3)</text>
+    <text x="1305" y="184">Step-down 12V-Ltg.</text>
+    <text x="1305" y="197">→ 7,4 V → Kit ZC004</text>
+    <text x="1305" y="212">D4184 · Freilaufdiode</text>
+    <text x="1305" y="228">Laser (BS170) · Pixel</text>
+    <text x="1305" y="244">Notgrenzen im Kopf</text>
+    <text x="1305" y="262">zuoberst</text>
+  </g>
+  <rect x="1236" y="290" width="138" height="12" rx="3" fill="#9aa5b1"/>
+  <!-- Pose-Kopf -->
+  <rect x="1240" y="306" width="130" height="150" rx="10" fill="#fdf6e3" stroke="#1f2933" stroke-width="1.8"/>
+  <text x="1305" y="330" text-anchor="middle" font-size="13" font-weight="700" fill="#101418">Pose-Kopf</text>
+  <g font-size="10" fill="#5b6672" text-anchor="middle">
+    <text x="1305" y="350">Entfernung über AUX</text>
+    <text x="1305" y="364">nie über Servobus</text>
+    <text x="1305" y="382">TF1 · RF2</text>
+    <text x="1305" y="396">künftig R-50C (I2C)</text>
+    <text x="1305" y="410">oder Rangefinder</text>
+    <text x="1305" y="424">über RP2040 → I2C</text>
+    <text x="1305" y="442">kaskadierbar</text>
+  </g>
+  <rect x="1236" y="460" width="138" height="12" rx="3" fill="#9aa5b1"/>
+  <text x="1305" y="490" text-anchor="middle" font-size="10" fill="#5b6672">= Kupplung auf dem Pan</text>
+  <line x1="1200" y1="466" x2="1236" y2="466" stroke="#9aa5b1" stroke-width="2" stroke-dasharray="4 3"/>
+  <text x="1305" y="512" text-anchor="middle" font-size="10" fill="#5b6672">Köpfe reichen alle</text>
+  <text x="1305" y="525" text-anchor="middle" font-size="10" fill="#5b6672">6 Leitungen durch</text>
+
+  <!-- ============ Tank ============ -->
+  <rect x="990" y="730" width="380" height="150" rx="10" fill="#ffffff" stroke="#1f2933" stroke-width="1.8"/>
+  <text x="1006" y="754" font-size="14" font-weight="700" fill="#101418">Tank</text>
+  <text x="1046" y="754" font-size="11" fill="#5b6672">Einbauort (fest oder auf dem Turm) offen</text>
+  <rect x="1020" y="770" width="190" height="96" rx="4" fill="#fff" stroke="#1f2933" stroke-width="2.4"/>
+  <rect x="1022.5" y="800" width="185" height="63.5" fill="#cfe6f7"/>
+  <line x1="1022" y1="800" x2="1208" y2="800" stroke="#4a90c2" stroke-width="1.5"/>
+  <rect x="1210" y="826" width="16" height="22" rx="3" fill="#2f6f9f"/>
+  <text x="1234" y="834" font-size="10" fill="#101418" font-weight="700">XKC-Y25</text>
+  <text x="1234" y="847" font-size="10" fill="#5b6672">aussen, über Ansaugung</text>
+  <line x1="1060" y1="866" x2="1060" y2="854" stroke="#1f2933" stroke-width="3"/>
+  <text x="1068" y="858" font-size="10" fill="#5b6672">Ansaugung</text>
+  <text x="1234" y="790" font-size="10" fill="#5b6672">Schlauch zum Kit</text>
+  <text x="1234" y="804" font-size="10" fill="#5b6672">(kein Trockenlauf)</text>
+
+  <!-- ============ Legende ============ -->
+  <g font-size="11" fill="#101418">
+    <text x="40" y="884" font-size="13" font-weight="700" fill="#5b6672" letter-spacing="0.5">NETZE</text>
+    <rect x="40" y="896" width="64" height="18" rx="9" fill="#8a3b00"/><text x="72" y="909" text-anchor="middle" fill="#fff" font-weight="700" font-size="10">AKKU</text>
+    <text x="112" y="909">2S dauernd (3,3-V-Wandler, Relaisspule, 5-V-Wandler, Messteiler)</text>
+    <rect x="40" y="920" width="64" height="18" rx="9" fill="#e07b00"/><text x="72" y="933" text-anchor="middle" fill="#fff" font-weight="700" font-size="10">AKKU-S</text>
+    <text x="112" y="933">geschaltet über Relais: Pan-Servo, +12V-Leitung der Kupplung</text>
+    <rect x="40" y="944" width="64" height="18" rx="9" fill="#c62828"/><text x="72" y="957" text-anchor="middle" fill="#fff" font-weight="700" font-size="10">5V-S</text>
+    <text x="112" y="957">geschaltet über EN: +5V der Kupplung, Füllstandsensor</text>
+    <text x="560" y="909">Dauernd wach: 3,3-V-Wandler, ESP32 (Light Sleep), RFM95, ADXL362.</text>
+    <text x="560" y="933">Im Schlaf stromlos: Pan-Servo, Kupplung mit allen Köpfen, Füllstandsensor.</text>
+    <text x="560" y="957">Plusleitung geschaltet, Masse durchgehend (Datenleitungen). * = Wert ist Vorschlag.</text>
+  </g>
+</svg>

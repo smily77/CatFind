@@ -1393,6 +1393,8 @@ Paket etwa 8 ms, bei 5 Paketen pro Sekunde bleibt also genug Platz. Eine zweite 
 braucht es nur, wenn ein Actor ausser Funkreichweite steht.
 
 ### Aktor-Hardware
+Schema (Stand 2026-12-14): `SprayActor/SA-A/Schema_SA-A.svg` (Bild `Schema_SA-A.png`).
+
 - **Bestückung:** ESP32-S3, RFM95, Servo ST3020 für den Turm (Pan) mit der Kupplung
   obendrauf, darauf gestapelt der Pose-Kopf (siehe „Pose-Kopf“) und zuoberst der
   **Kit-01-Sprühkopf** (Sprüh-Kit ZC004, Ziellaser und Pixel, RP2040 am Servobus, siehe
