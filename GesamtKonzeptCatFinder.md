@@ -1269,6 +1269,21 @@ Alles im Kopf läuft an 5 V, die 12 V werden nur durchgereicht.
   Keine Schottky-Diode: deren 0,3 V Abfall reicht nicht.
 - **Elko:** 1000 µF an 5 V direkt im Kopf gegen Einbrüche beim Anlaufen des Kits.
 
+### Zwei Kopfarten: Kit 02 und Kit 01 (User-Entscheid 2026-12-14)
+Alle SprayActors (SA-L, SA-A …) verwenden denselben Sprühkopf. Es gibt ihn in zwei Arten:
+
+| Kopfart | Sprühkit | Kit-Spannung | Versorgung des Kits |
+|---|---|---|---|
+| Kit-02-Kopf | Bambu ZC005 (Kit 02) | 5 V (3,7-V-Motor) | direkt von +5V der Kupplung (wie oben) |
+| Kit-01-Kopf | Bambu ZC004 (Kit 01) | 7,4 V | **Step-down aus +12V der Kupplung** im Kopf |
+
+- **Kit-01-Kopf:** Der Step-down sitzt im Kopf und speist nur das Kit. RP2040, Laser und
+  Pixel bleiben an 5 V. Beim SA-A mit 2S-Akku liegt die Akkuspannung auf der 12-V-Leitung,
+  das Kit bekommt dann bei leerem Akku etwas weniger als 7,4 V.
+- Sonst gleich: Controller, Pins, ID-Schema und Befehle.
+- Offen: Kennung der Kopfart am Bus, Step-down-Typ, Strom von Kit 01, Mechanik (Kit 01
+  ist grösser und schwerer).
+
 ### Offene Punkte
 - Strom des Sprühkits an 5 V messen (Betrieb und Anlauf), danach Elko und die Frage
   prüfen, ob Kupplung und Pan-Durchführung zwei Kits gleichzeitig tragen.
