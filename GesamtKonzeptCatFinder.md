@@ -1416,29 +1416,34 @@ braucht es nur, wenn ein Actor ausser Funkreichweite steht.
   Ein passendes fertiges Trägerboard ist nicht bekannt. Für erste Funktionstests reicht ein
   S3-Board, für die Strommessung nicht. Es gibt keinen USB-Chip und keine Dauer-LEDs.
   Ein AMS1117 allein käme an 7,4 V auf rund 25 Wh in 4 Wochen.
-- **Speisung und Lastschalter (Stand 2026-12-14, Vorschlag):** Im Schlaf sind Servo und
+- **Speisung und Lastschalter (User-Entscheid 2026-12-14):** Im Schlaf sind Servo und
   Kupplung mit allen Köpfen stromlos. Zwei geschaltete Schienen genügen:
 
-  | Schiene | Quelle | versorgt |
-  |---|---|---|
-  | Akku geschaltet | 2S-Akku über Lastschalter | Servo ST3020, +12V-Leitung der Kupplung (Kit-01-Kopf macht daraus mit seinem Step-down 7,4 V) |
-  | 5 V geschaltet | 5-V-Wandler aus dem Akku, abgeschaltet im Schlaf | +5V-Leitung der Kupplung (RP2040, Laser, Pixel, Pose-Kopf), Füllstandsensor |
+  | Schiene | Quelle | Schalter | versorgt |
+  |---|---|---|---|
+  | Akku geschaltet | 2S-Akku | Prototyp: Relais mit BS170 | Servo ST3020, +12V-Leitung der Kupplung (Kit-01-Kopf macht daraus mit seinem Step-down 7,4 V) |
+  | 5 V geschaltet | 5-V-Wandler aus dem Akku | Enable-Pin des Wandlers (Vorschlag) | +5V-Leitung der Kupplung (RP2040, Laser, Pixel, Pose-Kopf), Füllstandsensor |
 
   Dauernd versorgt sind nur der 3,3-V-Wandler mit ESP32, RFM95 und ADXL362. Laser und
   Sprüh-Kit schaltet der Sprühkopf selbst, die Freilaufdiode des Kit-Motors sitzt im Kopf.
   Offen: I2C-Pull-ups der AUX-Leitungen im Schlaf (siehe „Pose-Kopf“).
-  - **Plusleitung schalten:** Servo und Pose-Kopf hängen über Datenleitungen am ESP32. Würde ihre
-    Masse getrennt, könnte der Strom über diese Leitungen fliessen.
-  - **Prototyp:** Vorhandene 2SJ175 (P-Kanal, 60 V, 10 A). Je Kanal ein BC547 als Treiber,
-    10 kΩ vom GPIO zur Basis, rund 100 kΩ von der Basis nach Masse und 100 kΩ vom Gate
-    nach Akku-Plus. Ein 3,3-V-Pin allein kann den 2SJ175 nicht ausschalten.
-  - **Schaltung:** Sie ist ein Prinzip und noch nicht aufgebaut oder geprüft.
-  - **Spannungsabfall:** Bei angenommenen 2 A fallen am 2SJ175 grob 0,4 V ab. Ob das fürs
-    Kit reicht, zeigt die Strommessung.
-  - **Nicht geeignet:** IRF840 (braucht 10 V am Gate, 0,85 Ω) und IRF520-Module (ebenfalls
-    rund 10 V am Gate). Fertige Module schalten meist die Masse und passen deshalb nicht für
-    Servo und Pose-Kopf.
-  - **Serie:** Für einen späteren Serienaufbau kommt ein kleinerer, modernerer Typ infrage.
+  - **Plusleitung schalten:** Servo und Köpfe hängen über Datenleitungen am ESP32. Würde
+    ihre Masse getrennt, könnte der Strom über diese Leitungen fliessen. Low-Side-Module wie
+    das D4184 des Sprühkopfs passen hier deshalb nicht.
+  - **Prototyp, Akku-Schiene: Relais mit BS170.** Der Relaiskontakt schaltet Akku-Plus,
+    der BS170 schaltet die Spule gegen GND (100 Ω am Gate, 100 kΩ Gate nach GND wie im
+    Sprühkopf), Freilaufdiode über der Spule. Spule passend zu 6–8,4 V wählen (6-V-Relais
+    oder 5-V-Relais mit Vorwiderstand, am Aufbau prüfen). Vorteile: ausgeschaltet wirklich
+    getrennt, kein Spannungsabfall, keine Gate-Spannungsfrage bei leerem Akku; ohne ESP32
+    oder im Reset fällt das Relais ab. Kosten: rund 70–90 mA Spulenstrom, solange
+    eingeschaltet (in 4 Wochen grob 0,5 Wh), Klicken beim Wecken, Grösse.
+  - **Eigene Platine (später):** Halbleiter-Schalter auf der Plusleitung statt Relais, z. B.
+    F5305S-PMOS-Modul (AliExpress, Optokoppler-Eingang 3–20 V, Ausgang 5–36 V; bei 6 V unter
+    Last zu prüfen) oder Pololu #2810 Mini MOSFET Slide Switch LV (High-Side, 1,8–16 V,
+    3 A dauernd, Steuerpin ab rund 1 V, offen = aus).
+  - **Ersetzt:** Der bisherige Prototyp-Vorschlag 2SJ175 mit BC547 (rund 0,4 V Abfall bei
+    2 A) ist durch das Relais ersetzt. Nicht geeignet: IRF840 und IRF520-Module (rund 10 V
+    am Gate nötig).
 - **Servo:** Nach dem Einschalten zuerst die Ist-Position lesen, erst dann das Drehmoment
   aktivieren.
 - **Wasser:** Es kommt aus einem Tank auf dem Aktor und wird mit dem Bambu Lab Electric
