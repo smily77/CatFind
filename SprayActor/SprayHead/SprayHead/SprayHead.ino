@@ -15,7 +15,8 @@
 //              SYNC WRITE (0x83, ohne Antwort, Not-Aus). WRITE an 0xFE wird ignoriert.
 //
 // Sicherheit: Beim Start ist alles AUS. Notgrenze im Kopf: Sprühen 20 s, Laser 120 s.
-// Zero-LED (GP16): beim Start je 3x rot, grün, blau; danach aus, rot = Sprühen, gelb = Laser.
+// Zero-LED (GP16): beim Start je 3x rot, grün, blau (nebenher, Bus antwortet sofort);
+//   danach aus, rot = Sprühen, gelb = Laser. Kein Warten auf USB beim Start (FW 1.2).
 //
 // Adresse: Jumper zwischen zwei benachbarten Pins, der zweite Pin ist ein LOW-Ausgang
 //   J1: GP5 (Eingang, Pull-up) <-> GP6 (Ausgang LOW)   gesteckt = Bit 0
@@ -31,7 +32,7 @@
 
 // ── Version / Modell ─────────────────────────────────────────────────────────
 #define FW_MAJOR        1
-#define FW_MINOR        1
+#define FW_MINOR        2
 #define MODEL_ID        0x5301        // 'S' + Version 1 = Sprühkopf v1
 
 // ── Pins ─────────────────────────────────────────────────────────────────────
@@ -89,21 +90,38 @@ void showStatus() {
   onboard.show();
 }
 
-// Startzeichen: je 3x kurz rot, grün, blau, danach aus
-void startBlink() {
+// Startzeichen: je 3x kurz rot, grün, blau, danach aus.
+// Läuft nebenher in loop(), der Bus antwortet sofort. Ein Spray-/Laser-Befehl bricht es ab.
+#define BLINK_ON_MS   80
+#define BLINK_STEP_MS 200
+#define BLINK_STEPS   9                // 3 Farben x 3 Blinks
+bool     blinkActive = false;
+uint32_t blinkStartMs = 0;
+int8_t   blinkShown = -1;              // zuletzt gezeigter Zustand (Schritt*2 + an/aus)
+
+void startBlink() { blinkActive = true; blinkStartMs = millis(); blinkShown = -1; }
+
+void stopBlink() { blinkActive = false; }
+
+void pollBlink() {
+  if (!blinkActive) return;
+  uint32_t t = millis() - blinkStartMs;
+  uint8_t step = t / BLINK_STEP_MS;
+  if (step >= BLINK_STEPS) { blinkActive = false; showStatus(); return; }
+  bool on = (t % BLINK_STEP_MS) < BLINK_ON_MS;
+  int8_t state = step * 2 + (on ? 1 : 0);
+  if (state == blinkShown) return;     // nur bei Wechsel neu schreiben
+  blinkShown = state;
   const uint32_t colors[3] = { onboard.Color(60, 0, 0), onboard.Color(0, 60, 0), onboard.Color(0, 0, 60) };
-  for (uint8_t c = 0; c < 3; c++) {
-    for (uint8_t i = 0; i < 3; i++) {
-      onboard.setPixelColor(0, colors[c]); onboard.show(); delay(80);
-      onboard.setPixelColor(0, 0);         onboard.show(); delay(120);
-    }
-  }
+  onboard.setPixelColor(0, on ? colors[step / 3] : 0);
+  onboard.show();
 }
 
 void setSpray(bool on) {
   sprayOn = on;
   if (on) sprayOnMs = millis();
   digitalWrite(PIN_SPRAY, on ? HIGH : LOW);
+  stopBlink();
   showStatus();
 }
 
@@ -111,6 +129,7 @@ void setLaser(bool on) {
   laserOn = on;
   if (on) laserOnMs = millis();
   digitalWrite(PIN_LASER, on ? HIGH : LOW);
+  stopBlink();
   showStatus();
 }
 
@@ -317,22 +336,27 @@ void setup() {
   baseId = ID_BASE + 4 * block;
 
   pixels.begin(); pixels.clear(); pixels.show();
-  onboard.begin(); startBlink(); showStatus();
+  onboard.begin(); onboard.clear(); onboard.show();
 
   Serial1.setTX(PIN_BUS_TX);
   Serial1.setRX(PIN_BUS_RX);
   Serial1.setFIFOSize(256);
   Serial1.begin(BUS_BAUD);
 
-  Serial.begin(115200);
-  uint32_t t0 = millis();
-  while (!Serial && millis() - t0 < 1500) delay(10);           // USB optional
-  printInfo();
+  Serial.begin(115200);               // kein Warten auf USB: Info kommt beim Öffnen des Terminals
+  startBlink();
 }
 
 void loop() {
   pollBus();
   pollUsb();
+  pollBlink();
+
+  // Terminal geöffnet (DTR): Info einmal zeigen
+  static bool usbWasOpen = false;
+  bool usbOpen = (bool)Serial;
+  if (usbOpen && !usbWasOpen) printInfo();
+  usbWasOpen = usbOpen;
 
   // Notgrenzen
   if (sprayOn && millis() - sprayOnMs > SPRAY_LIMIT_MS) {
