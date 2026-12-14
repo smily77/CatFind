@@ -1484,17 +1484,6 @@ nicht, weil er rund 350 µA braucht und keine Schwelle und keinen Interrupt hat.
 - **Ohne Strom:** Der Sensor überwacht dann nicht. Nach jedem Einschalten gilt die
   gespeicherte Pose deshalb als ungültig.
 
-**Mögliche Variante: Lidar C1 statt Pose-Kopf (noch nicht entschieden).** Der C1 ist ausser als
-Pose-Referenz für die Radare kaum noch nötig und könnte auf dem Turm sitzen.
-- **Vorteile:** Die Pose kommt ohne Schwenk, und der Sensor misst im selben Bezug wie die
-  Düse. Zwei Scans bei 90° Servo-Unterschied könnten die Gegenprüfung des Turmwinkels ersetzen.
-- **Nachteile:** Er ist deutlich grösser, braucht rundum freie Sicht und reicht nur bis
-  12 m. Für zwei Actors bräuchte es zwei Stück.
-- **Risiko:** Der LD06 war rundum scannend gegen die RasenKarte mehrdeutig. Ob die grössere
-  Reichweite des C1 das behebt, ist nicht getestet.
-- **Fester C1:** Fällt er weg, fehlt den Radaren die laufende Weltreferenz für Kalibrierung
-  und Health-Check. Das wäre vorher zu lösen.
-
 ### Betriebsarten
 Die Pose wird nur bei der Initialisierung gebraucht. Der ESP32 des Aktors schaltet deshalb
 nur dafür das WLAN ein, ein zweiter Chip ist nicht nötig.
@@ -1625,8 +1614,7 @@ Abstand. So lange bliebe der Aktor nicht wach, die Grenze dient nur dem Zählen.
 - Paketformat und Signaturverfahren festlegen.
 - Pose-Kopf: Wahl des Sensors (TF1, RF2, R-50C, weiterer Rangefinder), I2C-Pull-ups im
   Schlaf, Ersatz für die Gegenprüfung durch den LD06,
-  Stromverbrauch und Dauer des Schwenks. Die C1-Variante ist optional und wird erst später
-  allenfalls getestet.
+  Stromverbrauch und Dauer des Schwenks.
 
 ### Nicht Teil dieses Abschnitts
 Die konkrete Umsetzung, die Bauteilwahl und die Firmware werden erst festgelegt, wenn die
