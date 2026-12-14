@@ -71,7 +71,7 @@ Trägt oben wieder eine Kupplung.
 ### SP1 · Sprühkopf mit Spray-Kit 02
 RP2040-Zero am Servobus, verhält sich dort wie ein Servo. Adressblock über Jumper:
 **J1 (GP5–GP6) gesteckt, J2 (GP7–GP8) offen**, also Block B = 1 mit den IDs
-**20 Sprühen, 21 Laser, 22 Pixel, 23 Status**. Modellnummer 0x5301 in Register 3/4.
+**20 Sprühen, 21 Laser, 22 Pixel, 23 Status**. Modellnummer 0x5301 in Register 3/4 (0x53 = Sprühkopf, 0x01 = Kit 02; Kit-01-Kopf = 0x5302 mit Brücke J3).
 Notgrenzen im Kopf: Sprühen 20 s, Laser 120 s. Firmware
 `SprayActor/SprayHead/SprayHead/SprayHead.ino`, Bibliotheksklasse `FeetechSprayHead`.
 Diese Ausführung ist nicht kaskadierbar.

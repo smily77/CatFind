@@ -1228,7 +1228,7 @@ Die Befehle liegen in den Registern eines Feetech-Servos.
 | +0 Sprühen | 42 (Zielwert) | 1 = EIN, 0 = AUS, Lesen = aktueller Zustand |
 | +1 Laser | 42 (Zielwert) | 1 = EIN, 0 = AUS, Lesen = aktueller Zustand |
 | +2 Pixel | 42 (Zielwert) | Pixel-Nr. (0–3, 255 = alle), Rot, Grün, Blau, Helligkeit (je 0–255) |
-| +3 Status | 3 / 0 | Modellnummer („Sprühkopf v1") / Firmware-Version, nur lesen |
+| +3 Status | 3 / 0 | Modellnummer (0x53 + Kopfart) / Firmware-Version, nur lesen |
 
 - **Sprühen und Laser:** nur EIN und AUS. Wie lange, bestimmt das Unterteil.
 - **Notgrenze im Kopf:** Kommt nach EIN kein AUS, schaltet der Kopf selbst ab: Sprühen
@@ -1254,6 +1254,7 @@ Alles im Kopf läuft an 5 V, die 12 V werden nur durchgereicht.
 | GP4 | Pixel | 330 Ω zum ersten WS2812B, weitere in Reihe |
 | GP5 / GP6 | Adresse J1 | Jumper zwischen GP5 (Eingang, Pull-up) und GP6 (LOW-Ausgang) |
 | GP7 / GP8 | Adresse J2 | Jumper zwischen GP7 (Eingang, Pull-up) und GP8 (LOW-Ausgang) |
+| GP9 / GP10 | Kopfart J3 | Jumper zwischen GP9 (Eingang, Pull-up) und GP10 (LOW-Ausgang) |
 | 5V, GND | Versorgung | von der Kupplung |
 
 - **Adresse:** Ein Jumper verbindet jeweils zwei benachbarte Pins, kein eigener GND-Draht
@@ -1281,7 +1282,15 @@ Alle SprayActors (SA-L, SA-A …) verwenden denselben Sprühkopf. Es gibt ihn in
   Pixel bleiben an 5 V. Beim SA-A mit 2S-Akku liegt die Akkuspannung auf der 12-V-Leitung,
   das Kit bekommt dann bei leerem Akku etwas weniger als 7,4 V.
 - Sonst gleich: Controller, Pins, ID-Schema und Befehle.
-- Offen: Kennung der Kopfart am Bus, Step-down-Typ, Strom von Kit 01, Mechanik (Kit 01
+- **Kennung am Bus (User-Entscheid 2026-12-14):** Modellnummer in Register 3/4 der
+  Status-ID: hohes Byte **0x53** („S“) = Sprühkopf, tiefes Byte = Kopfart, **0x01 =
+  Kit-02-Kopf**, **0x02 = Kit-01-Kopf**. Die Firmware-Version steht separat in Register 0/1.
+  Der Master prüft nur das hohe Byte und liest daraus die Kopfart.
+- **Kopfart im Kopf:** Drahtbrücke **J3 zwischen GP9 (Pull-up) und GP10 (LOW)**, wie J1/J2.
+  Offen = Kit-02-Kopf (0x5301, wie der heutige Kopf), gesteckt = Kit-01-Kopf (0x5302).
+  Eine Firmware für beide Arten. Eine falsche Brücke ändert die Spannung nicht (die kommt
+  vom eingebauten Step-down), nur die Angabe an den Master.
+- Offen: Step-down-Typ, Strom von Kit 01, Mechanik (Kit 01
   ist grösser und schwerer).
 
 ### Offene Punkte
