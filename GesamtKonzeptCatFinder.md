@@ -1394,6 +1394,7 @@ braucht es nur, wenn ein Actor ausser Funkreichweite steht.
 
 ### Aktor-Hardware
 Schema (Stand 2026-12-14): `SprayActor/SA-A/Schema_SA-A.svg` (Bild `Schema_SA-A.png`).
+Stückliste (Stand 2026-12-15, mit Status und offenen Teilen): `SprayActor/SA-A/BOM.md`.
 
 - **Bestückung:** ESP32-S3, RFM95, Servo ST3020 für den Turm (Pan) mit der Kupplung
   obendrauf, darauf gestapelt der Pose-Kopf (siehe „Pose-Kopf“) und zuoberst der
