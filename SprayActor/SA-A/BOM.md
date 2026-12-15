@@ -16,14 +16,11 @@ freigegeben.
 
 | Nr. | Teil | Typ / Wert | Menge | Status | Bemerkung |
 |---|---|---|---|---|---|
-| 1.1 | Akkuzellen | 18650 Li-Ion, 2S3P, ca. 60 Wh | 6 | Vorschlag | rund 2,8 Ah je Zelle; alle gleich, Typ offen |
-| 1.2 | Zellenhalter oder Pack | 2S3P, verschweisst oder Halter | 1 | offen | hängt vom Gehäuse ab |
-| 1.3 | BMS | 2S, mit Balancing, ca. 10 A, kleiner Ruhestrom | 1 | offen | Strom erst nach Messung von Kit 01 festlegen |
-| 1.4 | Sicherung mit Halter | direkt am Akku-Plus | 1 | offen | Wert nach Messung von Kit 01 |
-| 1.5 | Hauptschalter | ca. 10 A DC | 1 | offen | fehlt bisher im Schema; alternativ Akkustecker |
-| 1.6 | Akkustecker | z. B. XT30, Paar | 1 | Vorschlag | |
-| 1.7 | Ladebuchse | spritzwassergeschützt mit Kappe | 1 | offen | nur beim Laden über Buchse |
-| 1.8 | Ladegerät | 8,4 V Li-Ion CC/CV, ca. 2 A | 1 | offen | extern |
+| 1.1 | Akku **mit BMS** | 7,4 V (2S Li-Ion), 2 × 18650 oder vergleichbar, 20–25 Wh | 1 | fest | genaues Pack folgt in der Praxis; fehlt das BMS im Pack, setzen wir es direkt an den Akku |
+| 1.2 | Sicherung mit Halter | direkt am Akku-Plus | 1 | offen | Wert nach Messung von Kit 01 |
+| 1.3 | Akkustecker | z. B. XT30, Paar | 1 | Vorschlag | trennt zugleich den Akku; Hauptschalter nur bei Bedarf |
+| 1.4 | Ladegerät | 8,4 V Li-Ion CC/CV, ca. 1 A | 1 | offen | extern, passend zum Pack |
+
 
 ## 2. Speisung und Schalter
 
@@ -125,7 +122,7 @@ Ohne sie wird der SA-A nicht geweckt.
 | Teil | Bemerkung |
 |---|---|
 | USB-Seriell-Adapter 3,3 V (CP2102 oder CH340) | erstes Flashen |
-| Labornetzteil, einstellbar 6–8,4 V | ersetzt den Akku bis BMS und Zellen da sind |
+| Labornetzteil, einstellbar 6–8,4 V | ersetzt den Akku, bis er da ist |
 | Strommessgerät µA bis A | Ruhestrom und Anlaufstrom des Kits |
 
 ## Optional, nicht entschieden
@@ -144,7 +141,6 @@ Ohne sie wird der SA-A nicht geweckt.
 - **B. Elko im Sprühkopf (6.11):** Die 1000 µF sitzen im Schema an 5 V, weil Kit 02 dort hängt.
   Beim Kit 01 gehören sie an dessen eigene Speisung. An 5 V genügt weniger, sonst belasten
   sie den S09 (600 mA) bei jedem Einschalten.
-- **C. Im Schema fehlen:** BMS, Sicherung, Hauptschalter, Ladebuchse (1.3–1.7),
-  Abblockkondensatoren (3.13) und der Elko an der Servo-Schiene (4.3).
-- **D. Strom von Kit 01 messen:** Davon hängen BMS, Sicherung, Relais, Wandler, Freilaufdiode
-  und Leitungsquerschnitt ab (1.3, 1.4, 2.5, 4.4, 6.2, 6.5).
+- **C. Im Schema fehlen:** Sicherung und Akkustecker (1.2, 1.3), Abblockkondensatoren (3.13) und der Elko an der Servo-Schiene (4.3).
+- **D. Strom von Kit 01 messen:** Davon hängen Akku mit BMS, Sicherung, Relais, Wandler, Freilaufdiode
+  und Leitungsquerschnitt ab (1.1, 1.2, 2.5, 4.4, 6.2, 6.5).

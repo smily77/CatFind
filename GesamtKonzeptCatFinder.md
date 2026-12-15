@@ -1325,7 +1325,7 @@ Radare → CatIdent → WLAN-Multicast → SA-Basis (Netzteil: ESP32 + RFM95)
 ```
 
 ### Ziele
-- Mindestens 4 Wochen Betrieb mit einem Akku von etwa 60 Wh (Annahme).
+- Mindestens 4 Wochen Betrieb mit einer Akkuladung (Akku 7,4 V, rund 20–25 Wh, siehe Energiebudget).
 - Reaktion auf eine bestätigte Katze innerhalb von etwa 100 ms.
 - Betrieb ohne VPS und ohne Manager, wie im übrigen System.
 - Mindestens so sicher wie heute: Bei Funkverlust wird nicht geschossen.
@@ -1507,11 +1507,17 @@ Stückliste (Stand 2026-12-15, mit Status und offenen Teilen): `SprayActor/SA-A/
   Water Spray Kit 01 (ZC004) im Sprühkopf gefördert. Der Aktor braucht also keinen Schlauch.
   Ein Ventil entfällt voraussichtlich, der Schuss wird über den Kit-Motor ausgelöst (Befehl
   über den Servobus an den Sprühkopf).
-- **Akku 2S (7,4 V) als Systemspannung (Vorschlag):** Der Servo ST3020 läuft mit 6–12 V
+- **Akku 2S (7,4 V) als Systemspannung (User-Entscheid 2026-12-15):** Der Servo ST3020 läuft mit 6–12 V
   direkt am Akku. Die Akkuspannung liegt auch auf der +12V-Leitung der Kupplung, der
   Step-down im Kit-01-Kopf macht daraus 7,4 V für das Kit. Damit entfällt eine eigene
   12-V-Schiene.
-  60 Wh entsprechen etwa 2S3P mit 18650-Zellen.
+  - **Grösse:** 2S Li-Ion aus zwei 18650-Zellen oder Vergleichbarem. Das genaue Pack wird
+    erst in der Praxis gewählt, das Konzept hängt nicht davon ab.
+  - **BMS gehört zum Akku:** „Akku“ heisst hier immer Zellen samt Schutzschaltung. Ist sie im
+    gekauften Pack nicht drin, setzen wir sie direkt an den Akku. Alles andere hängt dahinter,
+    auch der dauernd laufende 3,3-V-Wandler.
+  - **Beim Pack prüfen:** Schutzschaltung vorhanden, Entladestrom (nach der Messung von
+    Kit 01), kein Abschalten bei rund 1 mA Last (Powerbanks tun das oft).
 - **Pose-Kopf auf dem Drehturm, kein LD06 und kein Radar:** LD06 und Radar würden das Budget
   sprengen. Der Aktor bleibt reine Wirkeinheit, der Pose-Kopf dient der Pose.
 
@@ -1648,16 +1654,29 @@ Ein schlafender Aktor hört weder `fireInhibit` noch die Scharf/Sicher-Befehle. 
 
 ### Energiebudget (4 Wochen, Schätzung)
 
+Stand 2026-12-15, Energie ab Akku, mit 75 % Wandlerwirkungsgrad. Nichts davon ist gemessen.
+
 | Posten | Annahme | Energie |
 |---|---|---|
-| ESP32 Light Sleep | 0,8 mA bei 3,3 V | 1,8 Wh |
-| RFM95 | 0,4 mA | 0,9 Wh |
-| Einsätze | 6 pro Tag, je 30 s bei 5 W | 7,0 Wh |
-| **Summe** | ohne Wandlerverluste und Selbstentladung | **ca. 9,7 Wh** |
+| Schlaf: ESP32 | 0,8 mA bei 3,3 V, 672 h | 2,4 Wh |
+| Schlaf: RFM95 | 0,4 mA bei 3,3 V, 672 h | 1,2 Wh |
+| Schlaf: 3,3-V-Wandler | Eigenverbrauch bis 0,2 mA am Akku | 1,0 Wh |
+| Einsätze ohne Kit | 6 pro Tag, je 30 s bei 3,3 W | 4,6 Wh |
+| Sprüh-Kit | 700 Schüsse zu 1 s, 2 A bei 7,4 V (reine Annahme) | 2,9 Wh |
+| Selbstentladung | grob geschätzt | 1,0 Wh |
+| Pose mit WLAN | einmal 10 min bei 2 W | 0,3 Wh |
+| **Summe** | | **ca. 13 Wh** |
 
-Den grössten Einfluss haben die Wachzeiten, nicht das Lauschen. Das Sprüh-Kit ist in den
-5 W noch nicht enthalten und kann das Budget deutlich verändern. Vom angenommenen Akku mit
-60 Wh bleiben rund 50 Wh für Kit, Wandlerverluste, Selbstentladung und Reserve.
+Die 3,3 W im Einsatz: Pan-Servo 1,5 W, Relaisspule 0,6 W, Pose-Kopf 0,3 W, ESP32, Laser, Pixel
+und RP2040 je rund 0,2 W, RFM95 und Füllstand zusammen 0,1 W. Am unsichersten sind Servo,
+Kit und Pose-Kopf.
+
+Bei doppelt so vielen Einsätzen und Schüssen sind es rund 21 Wh. Mit 80 % nutzbarer Kapazität:
+
+| Akku | Energie | Laufzeit normal / doppelt |
+|---|---|---|
+| 2 × 18650 zu 2600 mAh | 19 Wh | ca. 4,5 / 3 Wochen |
+| 2 × 18650 zu 3400 mAh | 25 Wh | ca. 6 / 4 Wochen |
 
 ### Einsätze laut `actor_log` (31.10.–5.11.2026)
 Als Einsatz zählt hier eine Folge von `catDetected` und Schüssen mit weniger als 120 s
@@ -1686,7 +1705,7 @@ Abstand. So lange bliebe der Aktor nicht wach, die Grenze dient nur dem Zählen.
 - Prototyp mit zwei RFM95 und nacktem ESP32: Sequencer einrichten, kürzestes zuverlässiges
   Empfangsfenster, Ruhestrom, Weckzeit, Reichweite und Paketverlust im Garten.
 - Zulässige Sendezeit und Leistung im 868-MHz-Band für die Schweiz prüfen.
-- Akku: 2S bestätigen, Laden, Verhalten bei Kälte, Solarzelle ja oder nein.
+- Akku: konkretes Pack mit BMS (in der Praxis), Laden, Verhalten bei Kälte, Solarzelle ja oder nein.
 - Sprüh-Kit messen: Stromaufnahme, Zeit bis zum ersten Strahl, Wasser pro Schuss,
   wirkliche Reichweite und Flugbahn im Freien.
 - Tank: Inhalt, Ansaugen ohne Luft, Einbauort im festen Teil oder auf dem Turm. Der Tank
