@@ -12,7 +12,7 @@ import EPF9_Kopfausrichtung as k
 
 H = trimesh.load(os.path.join(k.GEH, 'EPF9_Gehaeuse.stl')); D = trimesh.load('EPF9_Wellenscheibe.stl')
 A = k.to_world(trimesh.load('EPF9_Kopfadapter_Raste.stl'))
-S = trimesh.load('EPF9_Rastschieber.stl'); S.apply_translation([0, 0, k.SL_Z[0]])
+S = k.slider_world()
 def dec(m, n=25000):
     try: return m.simplify_quadric_decimation(face_count=n) if len(m.faces) > n else m
     except Exception: return m
@@ -26,7 +26,7 @@ def xcyl(r, x0, x1, z, y=0.0):
 servo = trimesh.util.concatenate([zcyl(2.96, 0, 6.6), zcyl(5, 0, 2.6), zcyl(7.5, 0, 1.5)])
 spring_x0 = k.XR0 + k.SL_T - k.SPR_IN
 def spring(dx=0.0, x1=k.PIN_TIP):
-    return xcyl(2.0, spring_x0 + dx, x1, k.PIN_Z)
+    return xcyl(2.0, -x1, -(spring_x0 + dx), k.PIN_Z)   # im umgedrehten Kopf liegt die Feder auf -x
 
 L = np.array([0.4, -0.7, 0.6]); L /= np.linalg.norm(L)
 SCENE = []
@@ -64,15 +64,15 @@ draw(cut(mv(A, [0, 0, 40])), GA)
 flush(ax); setup(ax, ((-40, 45), (-35, 35), (-20, 78)), 15, -70, '1  Teile (Kopf und Scheibe aufgeschnitten)')
 for txt, p, c in (('Gehaeuse mit Kamin', (-66, 0, 0), 'k'), ('Servowelle 25 Zaehne', (-66, 0, -12), GV),
                   ('Wellenscheibe: Oe20,6 im Kamin,\n24 Rasttaschen, Rand mit Kerben', (-66, 0, 22), GD), ('M3x8 in die Welle', (-66, 0, 36), '#444444'),
-                  ('Rastschieber mit Knopf\nund 3 Zaehnen', (-66, 0, 48), '#b07800'), ('Druckfeder', (34, 0, 50), GF),
+                  ('Rastschieber mit Knopf\nund 3 Zaehnen', (-66, 0, 48), '#b07800'), ('Druckfeder', (-30, 0, 30), GF),
                   ('Kopfadapter mit 3 Haken\n(Sensoren oben)', (-66, 0, 74), GA)):
     ax.text(*p, txt, fontsize=11, color=c)
 # 2) zusammengebaut, Schnitt durch die Achse (x-z), Blick von -y
 ax = fig.add_subplot(1, 3, 2, projection='3d')
 draw(cut(Hc), GH); draw(cut(servo), GV); draw(cut(D), GD); draw(cut(S), GS); draw(cut(spring()), GF); draw(cut(A), GA)
 flush(ax); setup(ax, ((-45, 45), (-35, 35), (-20, 34)), 12, -80, '2  Zusammengebaut (Schnitt)')
-ax.text(-62, 0, 20, 'Knopf\n(linke Kopfseite)', fontsize=11, color='#b07800')
-ax.text(30, 0, 30, 'Feder drueckt den\nSchieber nach links\nHaken greifen unter den Rand', fontsize=11, color=GF)
+ax.text(-62, 0, 20, 'Feder', fontsize=11, color='#b07800')
+ax.text(30, 0, 30, 'Knopf (in Blickrichtung\nrechte Kopfseite)\nHaken greifen unter den Rand', fontsize=11, color=GF)
 ax.text(-75, 0, 4, 'Scheibe sitzt fest\nauf der Welle', fontsize=11, color=GD)
 
 # 3) Funktion von oben, zwei Zustaende
@@ -103,7 +103,7 @@ def schema(ax, shift, title):
     ax.add_patch(Rectangle((xr1 - k.SPR_IN, -0.4), k.PIN_TIP + z - xr1 + k.SPR_IN, 0.8, fc='#b07800', ec='#b07800', zorder=7))
     xs = np.linspace(xr1 - k.SPR_IN, k.PIN_TIP, 60)
     ax.plot(xs, 2.0 * np.sign(np.sin((xs - xs[0]) / (xs[-1] - xs[0]) * 7 * 2 * np.pi)), color=GF, lw=1.5, zorder=8)
-    ax.set_xlim(-34, 34); ax.set_ylim(-34, 36); ax.set_aspect('equal'); ax.axis('off'); ax.set_title(title, fontsize=12)
+    ax.set_xlim(34, -34); ax.set_ylim(-34, 36); ax.set_aspect('equal'); ax.axis('off'); ax.set_title(title, fontsize=12)
 
 gs = fig.add_gridspec(2, 3)
 ax = fig.add_subplot(gs[0, 2]); schema(ax, 0.0, '3a  eingerastet: 3 Zaehne in den Taschen, Kopf fest')
@@ -111,13 +111,13 @@ ax.annotate('', (-15, 31), (15, 31), arrowprops=dict(arrowstyle='-', lw=0))
 ax.annotate('', (0, 35), (0, 29.8), arrowprops=dict(arrowstyle='->', lw=2.5, color=GA))
 ax.text(1.5, 32.5, 'Blickrichtung Sensoren = 0 Grad', fontsize=10, color=GA)
 ax.annotate('Feder', (21, 2), (24, 10), fontsize=10, color=GF, arrowprops=dict(arrowstyle='->', color=GF))
-ax.text(-33, -33, 'Knopf steht 2 mm vor', fontsize=10, color='#b07800')
+ax.text(-8, -33, 'Knopf steht 2 mm vor', fontsize=10, color='#b07800')
 ax = fig.add_subplot(gs[1, 2]); schema(ax, k.STROKE, '3b  Knopf gedrueckt: Zaehne frei, Kopf drehbar')
 ax.annotate('', (-22.5, 0), (-31, 0), arrowprops=dict(arrowstyle='->', lw=3, color='k'))
-ax.text(-34, 3, 'druecken', fontsize=11)
+ax.text(-25.5, 3, 'druecken', fontsize=11)
 ax.add_patch(FancyArrowPatch((12, 22.5), (-12, 22.5), connectionstyle='arc3,rad=0.45', arrowstyle='<->', mutation_scale=20, lw=2, color='#555'))
 ax.text(0, 31, 'in 15-Grad-Schritten drehen', ha='center', fontsize=10)
-fig.text(0.68, 0.015, 'Montage: Kopf in der einzigen Stellung, in der die 3 Haken ueber den Kerben stehen, mit gedruecktem Knopf aufsetzen und drehen.\n1. Einschalten: Servo faehrt auf Mitte.   2. Knopf links druecken und halten.   '
+fig.text(0.68, 0.015, 'Montage: Kopf in der einzigen Stellung, in der die 3 Haken ueber den Kerben stehen, mit gedruecktem Knopf aufsetzen und drehen.\n1. Einschalten: Servo faehrt auf Mitte.   2. Knopf druecken und halten.   '
          '3. Kopf drehen, bis die tote Zone nach hinten zeigt.\n4. Loslassen: rastet in der naechsten Tasche ein '
          '(evtl. etwas hin und her drehen).   5. Richtung als Heading in die Pose eintragen.', fontsize=11, ha='center')
 fig.suptitle('EPF9: Kopf im Feld ausrichten - Wellenscheibe mit 24 Rasttaschen + Druckknopf-Rastschieber', fontsize=15)
@@ -127,7 +127,7 @@ plt.close()
 # Schnitte (Linien)
 servo2 = servo
 fig, axs = plt.subplots(1, 3, figsize=(21, 7))
-cfg = (([0, 1, 0], [0, 0, 0], 0, 'Schnitt y=0 (x nach rechts): Knopf links, Feder rechts'),
+cfg = (([0, 1, 0], [0, 0, 0], 0, 'Schnitt y=0 (x nach rechts): Knopf rechts, Feder links'),
        ([1, 0, 0], [0, 0, 0], 1, 'Schnitt x=0 (y nach rechts)'),
        ([0, 0, 1], [0, 0, (k.TOOTH_Z[0] + k.TOOTH_Z[1]) / 2], None, 'Draufsicht Schnitt z=%.1f (Hoehe Zaehne)' % ((k.TOOTH_Z[0] + k.TOOTH_Z[1]) / 2)))
 for ax, (n, o, idx, lab) in zip(axs, cfg):

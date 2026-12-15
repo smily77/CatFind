@@ -12,7 +12,9 @@
 # Aufruf (aus diesem Ordner):
 #   uv run --python 3.12 --with build123d --with trimesh --with manifold3d --with shapely EPF2_Kopfadapter_Scheibe.py
 
-import os, numpy as np, trimesh
+import os, sys, numpy as np, trimesh
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Hilfsprogramme', '3D'))
+from passung import place, turn_over
 import EPF2_Gehaeuse as e2
 from EPF2_Gehaeuse import v1, cyl, tm, check, HERE
 
@@ -37,10 +39,7 @@ def adapter():
     return trimesh.boolean.difference([a, tm(cyl(ax, ay, PEG_HOLE_R, zc0, AD_TOP + 1), 'peg')], engine='manifold')
 
 def to_world(m):
-    ax, ay = v1.AX_T
-    w = m.copy()
-    w.apply_transform(np.array([[1, 0, 0, -ax], [0, 1, 0, -ay], [0, 0, -1, AD_TOP], [0, 0, 0, 1]]))
-    return w
+    return place(m, turn_over(*v1.AX_T, AD_TOP))      # echte Drehung, keine Spiegelung
 
 if __name__ == '__main__':
     A = adapter()

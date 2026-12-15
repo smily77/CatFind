@@ -27,7 +27,8 @@ from build123d import *
 import trimesh, numpy as np, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 GEH = os.path.join(HERE, '..', 'Gehaeuse')          # Gehaeuse-Skript und -STL
-sys.path.insert(0, GEH)
+sys.path.insert(0, GEH); sys.path.insert(0, os.path.join(HERE, '..', '..', '..', 'Hilfsprogramme', '3D'))
+from passung import place, turn_over
 import EPF9_Gehaeuse as e9
 from EPF9_Gehaeuse import v1, rr, cyl, tm, check
 
@@ -46,7 +47,9 @@ DISC_TOP   = AD_BOT + RIM_T       # 14,3: Rand liegt in einer 1,2 tiefen Mulde d
 N_POCK, POCK_W, POCK_D = 24, 2.6, 1.6      # Taschen: 15 Grad, 2,6 breit, 1,6 tief (bis r 12,4)
 POCK_Z     = (PLATE_Z0, AD_BOT)   # 9,6..13,1, unten offen
 CLAW_A     = (105.0, 240.0, 315.0)  # Haken (Kopf) und Kerben (Rand): so verteilt, dass in jeder Raststellung >= 2 greifen
-CLAW_W, NOTCH_W = 4.0, 5.2        # Breite Haken / Kerbe (mm auf r 13,5)
+DISC_A     = tuple((180.0 - a) % 360 for a in CLAW_A)  # Kerben der Scheibe: der Kopf wird zum Aufsetzen umgedreht,
+                                  # dabei wird aus Winkel a der Winkel 180 - a (Schieber/Zaehne: 0 -> 180)
+CLAW_W, NOTCH_W = 4.0, 5.8        # Breite Haken / Kerbe (mm auf r 13,5)
 CLAW_RI, CLAW_RS, CLAW_RO = 14.3, 15.8, 17.3   # Haken: Lippe ab r 14,3 (1,2 unter dem Rand), Steg r 15,8..17,3
 CLAW_Z     = (AD_BOT - 2.2, AD_BOT - 0.2)      # Lippe 10,9..12,9
 TNOTCH_A   = 21.0                 # breite Kerbe bei 0 Grad (+/-): Durchlass fuer die 3 Zaehne beim Aufsetzen
@@ -89,9 +92,9 @@ def disc():
     d = cyl(0, 0, TUBE_R, SPL_Z0, PLATE_Z0 + 0.01)
     d += cyl(0, 0, BAND_R, PLATE_Z0, AD_BOT + 0.01)
     d += cyl(0, 0, RIM_R, AD_BOT, DISC_TOP)
-    for a in CLAW_A:
+    for a in DISC_A:
         d -= sector(BAND_R, RIM_R + 1, a, NOTCH_W, AD_BOT - 0.01, DISC_TOP + 1)
-    d -= sector(BAND_R, RIM_R + 1, 0.0, 2 * 13.5 * np.radians(TNOTCH_A), AD_BOT - 0.01, DISC_TOP + 1)
+    d -= sector(BAND_R, RIM_R + 1, 180.0, 2 * 13.5 * np.radians(TNOTCH_A), AD_BOT - 0.01, DISC_TOP + 1)
     for k in range(N_POCK):
         a = 360.0 * k / N_POCK
         r0 = BAND_R - POCK_D
@@ -173,10 +176,13 @@ def adapter():
     return trimesh.boolean.difference([m, tm(holes, 'adholes9')], engine='manifold')
 
 def to_world(m):
-    ax, ay = v1.AX_T
-    w = m.copy()
-    w.apply_transform(np.array([[1, 0, 0, -ax], [0, 1, 0, -ay], [0, 0, -1, AD_TOP], [0, 0, 0, 1]]))
-    return w
+    """Kopf aus der Druckdatei umdrehen: echte Drehung um die y-Achse (NICHT spiegeln, Fehldruck 2026-12-15)."""
+    return place(m, turn_over(*v1.AX_T, AD_TOP))
+
+def slider_world(shift=0.0):
+    """Schieber, wie er im umgedrehten Kopf liegt: um y gewendet, Knopf auf +x."""
+    zm = SL_Z[0] + SL_Z[1]
+    return place(tm(slider(shift), 'slw'), np.array([[-1, 0, 0, 0], [0, 1, 0, 0], [0, 0, -1, zm], [0, 0, 0, 1.0]]))
 
 def rotz(m, deg):
     w = m.copy(); w.apply_transform(trimesh.transformations.rotation_matrix(np.radians(deg), [0, 0, 1])); return w
@@ -186,7 +192,7 @@ def inter(a, b):
 
 if __name__ == '__main__':
     D, A = tm(disc(), 'disc9'), adapter()
-    S0, S1 = tm(slider(), 'sl0'), tm(slider(STROKE), 'sl1')
+    S0 = tm(slider(), 'sl0')
     D.export(os.path.join(HERE, 'EPF9_Wellenscheibe.stl'))
     A.export(os.path.join(HERE, 'EPF9_Kopfadapter_Raste.stl'))
     Sp = S0.copy(); Sp.apply_translation([0, 0, -SL_Z[0]])                 # flach aufs Bett
@@ -194,39 +200,17 @@ if __name__ == '__main__':
     for n, m in (('EPF9_Wellenscheibe', D), ('EPF9_Kopfadapter_Raste', A),
                  ('EPF9_Rastschieber', Sp)):
         check(n, m)
+    # Probestuecke: nur die Haken-Zone des Kopfs und der Rand der Scheibe, vor dem grossen Kopf drucken
+    PK = trimesh.boolean.intersection([A, trimesh.creation.cylinder(radius=18.5, height=20, sections=96,
+         transform=trimesh.transformations.translation_matrix([*v1.AX_T, to_t(DISC_TOP) - 2.0 + 10]))], engine='manifold')
+    PK.apply_translation([0, 0, -PK.bounds[0][2]])
+    PS = trimesh.boolean.intersection([D, trimesh.creation.box(bounds=[[-40, -40, AD_BOT - 1.0], [40, 40, 40]])], engine='manifold')
+    for n, m in (('EPF9_Probe_Hakenzone', PK), ('EPF9_Probe_Scheibenrand', PS)):
+        m.export(os.path.join(HERE, n + '.stl')); check(n, m)
+    # Passung: ausschliesslich an den exportierten STL-Dateien, nur mit echten Bewegungen
+    import EPF9_Passungspruefung as pp
+    ok = pp.run(HERE, 'flach')
     W = to_world(A)
-    H = trimesh.load(os.path.join(GEH, 'EPF9_Gehaeuse.stl'))
-    shaft = tm(cyl(0, 0, 2.96, 0, 6.6) + cyl(0, 0, 5.0, 0, 2.6) + cyl(0, 0, 7.5, 0, 1.5), 'shaft9')
-    print('Ueberschneidungen (mm3, Soll 0):')
-    for na, a, b in (('Kopf/Gehaeuse', W, H), ('Scheibe/Gehaeuse', D, H), ('Kopf/Scheibe', W, D),
-                     ('Schieber eingerastet/Kopf', S0, W), ('Schieber gedrueckt/Kopf', S1, W),
-                     ('Schieber eingerastet/Scheibe', S0, D), ('Schieber gedrueckt/Scheibe', S1, D),
-                     ('Schieber gedrueckt/Scheibe 7,5 Grad gedreht', S1, rotz(D, 7.5)),
-                     ('Schieber eingerastet/Gehaeuse', S0, H)):
-        print('  %-44s %.3f' % (na, inter(a, b)))
-    print('  Scheibe/Welle (nur Zahnspitzen):            %.3f' % inter(D, shaft))
-    up = lambda m, dz: (lambda w: (w.apply_translation([0, 0, dz]), w)[1])(m.copy())
-    print('Bajonett, alle 24 Stellungen (Kopf 1 mm angehoben; Soll: nur bei 0 Grad frei), Schieber gedrueckt:')
-    S1u, Wu = up(S1, 1.0), up(W, 1.0)
-    for a in range(0, 360, 15):
-        Da = rotz(D, a)
-        held = [c for c in CLAW_A if inter(trimesh.boolean.intersection([Wu, tm(Pos(0, 0, 0) *
-                sector(CLAW_RI - 0.1, CLAW_RO, c, CLAW_W + 1, CLAW_Z[0], AD_BOT + 2), 'cl')], engine='manifold'), Da) > 0.05]
-        print('  %3d Grad: Kopf/Scheibe %.3f, Schieber %.3f | angehoben Kopf %.2f, Schieber %.2f, Haken greifen: %d' %
-              (a, inter(W, Da), inter(S1, Da), inter(Wu, Da), inter(S1u, Da), len(held)))
-    print('Aufsetzen in Montagestellung (Knopf gedrueckt), groesste Ueberschneidung: %.3f' %
-          max(inter(up(m, z), D) for m in (W, S1) for z in np.arange(0, 8, 0.5)))
-    print('Einbau Schieber: %.1f nach rechts, Knopfende x %.2f (Wand innen %.2f), um den Stift gekippt:' %
-          (MOUNT, -WALL_OUT - BTN_OUT + MOUNT, -WALL_IN))
-    for deg in (0, 2, 4, 6, 8, 10, 12, 14):
-        S2 = tm(slider(MOUNT), 'sl2')
-        S2.apply_transform(trimesh.transformations.rotation_matrix(np.radians(-deg), [0, 1, 0], [PIN_TIP, 0, PIN_Z]))
-        print('  %2d Grad (Knopf z %.1f): Schieber/Kopf %.3f' % (deg, S2.vertices[S2.vertices[:, 0].argmin()][2], inter(S2, W)))
-    print('Feder beim Einbau %.1f lang' % (PIN_TIP - (XR0 + SL_T - SPR_IN) - MOUNT))
-    for deg in (-150, -90, -45, 0, 45, 90, 150):
-        print('  Servo %4d Grad: Kopf/Gehaeuse %.3f, Schieber/Gehaeuse %.3f' % (deg, inter(rotz(W, deg), H), inter(rotz(S0, deg), H)))
-    print('Schieber unten %.1f ueber dem Kabelroehrchen, Rand oben %.1f / Kopfplatte %.1f ueber dem Kamin' %
-          (SL_Z[0] - e9.CABLE_Z, DISC_TOP - e9.CHIM_Z, AD_BOT - e9.CHIM_Z))
     print('Feder eingerastet %.1f, gedrueckt %.1f (Feder Da 4, L0 10, Blocklaenge < 4)' %
           (PIN_TIP - (XR0 + SL_T - SPR_IN), PIN_TIP - (XR0 + SL_T - SPR_IN) - STROKE))
     print('Knopf steht eingerastet %.1f vor, gedrueckt %.1f' % (BTN_OUT, BTN_OUT - STROKE))
@@ -235,3 +219,4 @@ if __name__ == '__main__':
     tau = 2.3 / ((BAND_R - POCK_D / 2) / 1000)
     print('Zahnlast bei 2,3 Nm: %.0f N auf 3 Zaehne %.1f x %.1f -> %.0f MPa Scherung' %
           (tau, TOOTH_W, TOOTH_Z[1] - TOOTH_Z[0], tau / (3 * TOOTH_W * (TOOTH_Z[1] - TOOTH_Z[0]))))
+    sys.exit(0 if ok else 1)

@@ -10,7 +10,7 @@ D, PRE, SD, SPARTS, ADTOP = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], 
 L = lambda n: trimesh.load(os.path.join(D, '%s_%s.stl' % (PRE, n)))
 H, P, A = L('Gehaeuse'), L('Boden'), L('Kopfadapter')
 ax_t = ((-20.75 + 28.75) / 2, (4.32 + 64.0) / 2)
-A.apply_transform(np.array([[1, 0, 0, -ax_t[0]], [0, 1, 0, -ax_t[1]], [0, 0, -1, ADTOP], [0, 0, 0, 1]]))
+A.apply_transform(np.array([[-1, 0, 0, ax_t[0]], [0, 1, 0, -ax_t[1]], [0, 0, -1, ADTOP], [0, 0, 0, 1]]))
 S = trimesh.util.concatenate([trimesh.load(os.path.join(SD, 'w%s.stl' % i)) for i in SPARTS.split(',')])
 
 def cut(m, o, n):

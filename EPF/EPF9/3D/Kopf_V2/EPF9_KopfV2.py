@@ -13,7 +13,8 @@ from build123d import *
 import trimesh, numpy as np, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 GEH = os.path.join(HERE, '..', 'Gehaeuse')          # Gehaeuse-Skript und -STL
-sys.path.insert(0, GEH)
+sys.path.insert(0, GEH); sys.path.insert(0, os.path.join(HERE, '..', '..', '..', 'Hilfsprogramme', '3D'))
+from passung import place, turn_over
 import EPF9_Gehaeuse as e9
 from EPF9_Gehaeuse import v1, cyl, tm, check
 
@@ -88,10 +89,7 @@ def adapter():
     return trimesh.boolean.difference([m, tm(holes, 'v2holes')], engine='manifold')
 
 def to_world(m):
-    ax, ay = v1.AX_T
-    w = m.copy()
-    w.apply_transform(np.array([[1, 0, 0, -ax], [0, 1, 0, -ay], [0, 0, -1, AD_TOP], [0, 0, 0, 1]]))
-    return w
+    return place(m, turn_over(*v1.AX_T, AD_TOP))      # echte Drehung, keine Spiegelung
 
 if __name__ == '__main__':
     D, A = tm(disc(), 'v2disc'), adapter()
