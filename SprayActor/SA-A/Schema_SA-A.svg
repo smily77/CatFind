@@ -57,7 +57,7 @@
   <rect x="138" y="446" width="24" height="40" rx="2" fill="#fff" stroke="#1f2933" stroke-width="2"/>
   <line x1="138" y1="486" x2="162" y2="446" stroke="#1f2933" stroke-width="1.5"/>
   <text x="130" y="462" text-anchor="end" font-size="11" font-weight="700" fill="#101418">K1</text>
-  <text x="130" y="476" text-anchor="end" font-size="10" fill="#5b6672">Spule 5 V*</text>
+  <text x="130" y="476" text-anchor="end" font-size="10" fill="#5b6672">Spule 5 V</text>
   <line x1="162" y1="466" x2="236" y2="390" stroke="#1f2933" stroke-width="1.3" stroke-dasharray="4 3"/>
   <!-- Freilaufdiode, Kathode oben -->
   <polygon points="190,476 210,476 200,460" fill="#1f2933"/>

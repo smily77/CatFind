@@ -1441,7 +1441,7 @@ Stückliste (Stand 2026-12-15, mit Status und offenen Teilen): `SprayActor/SA-A/
     eingeschaltet (in 4 Wochen grob 0,5 Wh), Klicken beim Wecken, Grösse.
     - **Typ (User-Standard, 2026-12-15): JRC-21F (4100)**, Wechsler 1C, benutzt werden COM und
       NO. Kontakt laut Datenblatt 3 A bei 24–30 V DC, Schaltzeit höchstens 10 ms.
-    - **5-V-Spule an der geschalteten 5-V-Schiene (Vorschlag).** Direkt am Akku geht es nicht:
+    - **5-V-Spule an der geschalteten 5-V-Schiene (Spule vom User bestätigt).** Direkt am Akku geht es nicht:
       Die Spule verträgt laut Qianji-Datenblatt höchstens 6,5 V (5-V-Typ) oder 7,8 V
       (6-V-Typ), der volle Akku hat 8,4 V. An 5 V braucht es keinen Vorwiderstand. Der
       Spulenwiderstand verrät die Ausführung: rund 120 Ω = 0,2 W (42 mA), rund 70 Ω = 0,36 W
