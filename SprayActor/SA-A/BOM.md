@@ -30,7 +30,7 @@ freigegeben.
 | 2.2 | Wandler 5 V, geschaltet | S09 5 V (Bastelgarage, CHF 4.90) | 1 | fest | EN an GPIO 5 |
 | 2.3 | Widerstand EN → GND | 100 kΩ | 1 | fest | 5 V bleibt im Reset aus |
 | 2.4 | Elko am 3,3-V-Ausgang | 220 µF, ≥ 6,3 V | 1 | Vorschlag | WLAN-Spitzen |
-| 2.5 | Relais K1 | Spule für 6–8,4 V, 1 Schliesser | 1 | offen | Kontakt muss Servo und Kit zusammen tragen |
+| 2.5 | Relais K1 | JRC-21F (4100), Wechsler, 5-V-Spule, Kontakt 3 A | 1 | fest | User-Standard; Spule an 5V-S (Vorschlag), nicht am Akku; evtl. 2 Stück (Servo, Kit) je nach Kit-01-Strom |
 | 2.6 | Spulentreiber | BS170 | 1 | fest | |
 | 2.7 | Freilaufdiode Spule | 1N4148 | 1 | fest | |
 | 2.8 | Gate-Widerstände | 100 Ω und 100 kΩ | je 1 | fest | |

@@ -36,7 +36,7 @@
   <!-- Relais-Stufe -->
   <rect x="40" y="316" width="320" height="270" rx="10" fill="#ffffff" stroke="#1f2933" stroke-width="1.8"/>
   <text x="56" y="340" font-size="14" font-weight="700" fill="#101418">Akku-Schiene · Relais mit BS170</text>
-  <text x="56" y="357" font-size="11" fill="#5b6672">Prototyp · später Halbleiter (F5305S / #2810)</text>
+  <text x="56" y="357" font-size="11" fill="#5b6672">K1 = JRC-21F (4100), 5 V, Kontakt 3 A · später Halbleiter</text>
   <!-- Kontakt -->
   <rect x="56" y="374" width="64" height="20" rx="10" fill="#8a3b00"/>
   <text x="88" y="388" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">AKKU</text>
@@ -49,15 +49,15 @@
   <text x="310" y="388" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">AKKU-S</text>
   <text x="218" y="410" text-anchor="middle" font-size="11" fill="#5b6672">Kontakt K1</text>
   <!-- Spule + Diode -->
-  <rect x="56" y="420" width="64" height="20" rx="10" fill="#8a3b00"/>
-  <text x="88" y="434" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">AKKU</text>
-  <polyline points="120,430 150,430 150,446" stroke="#8a3b00" stroke-width="2.2" fill="none"/>
-  <polyline points="150,430 200,430 200,452" stroke="#8a3b00" stroke-width="2.2" fill="none"/>
-  <circle cx="150" cy="430" r="3.5" fill="#8a3b00"/>
+  <rect x="56" y="420" width="64" height="20" rx="10" fill="#c62828"/>
+  <text x="88" y="434" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">5V-S</text>
+  <polyline points="120,430 150,430 150,446" stroke="#c62828" stroke-width="2.2" fill="none"/>
+  <polyline points="150,430 200,430 200,452" stroke="#c62828" stroke-width="2.2" fill="none"/>
+  <circle cx="150" cy="430" r="3.5" fill="#c62828"/>
   <rect x="138" y="446" width="24" height="40" rx="2" fill="#fff" stroke="#1f2933" stroke-width="2"/>
   <line x1="138" y1="486" x2="162" y2="446" stroke="#1f2933" stroke-width="1.5"/>
   <text x="130" y="462" text-anchor="end" font-size="11" font-weight="700" fill="#101418">K1</text>
-  <text x="130" y="476" text-anchor="end" font-size="10" fill="#5b6672">Spule</text>
+  <text x="130" y="476" text-anchor="end" font-size="10" fill="#5b6672">Spule 5 V*</text>
   <line x1="162" y1="466" x2="236" y2="390" stroke="#1f2933" stroke-width="1.3" stroke-dasharray="4 3"/>
   <!-- Freilaufdiode, Kathode oben -->
   <polygon points="190,476 210,476 200,460" fill="#1f2933"/>
@@ -346,11 +346,11 @@
   <g font-size="11" fill="#101418">
     <text x="40" y="884" font-size="13" font-weight="700" fill="#5b6672" letter-spacing="0.5">NETZE</text>
     <rect x="40" y="896" width="64" height="18" rx="9" fill="#8a3b00"/><text x="72" y="909" text-anchor="middle" fill="#fff" font-weight="700" font-size="10">AKKU</text>
-    <text x="112" y="909">2S dauernd (3,3-V-Wandler, Relaisspule, 5-V-Wandler, Messteiler)</text>
+    <text x="112" y="909">2S dauernd (3,3-V-Wandler, 5-V-Wandler, Relaiskontakt, Messteiler)</text>
     <rect x="40" y="920" width="64" height="18" rx="9" fill="#e07b00"/><text x="72" y="933" text-anchor="middle" fill="#fff" font-weight="700" font-size="10">AKKU-S</text>
     <text x="112" y="933">geschaltet über Relais: Pan-Servo, +12V-Leitung der Kupplung</text>
     <rect x="40" y="944" width="64" height="18" rx="9" fill="#c62828"/><text x="72" y="957" text-anchor="middle" fill="#fff" font-weight="700" font-size="10">5V-S</text>
-    <text x="112" y="957">geschaltet über EN: +5V der Kupplung, Füllstandsensor</text>
+    <text x="112" y="957">geschaltet über EN: +5V der Kupplung, Füllstandsensor, Relaisspule</text>
     <text x="560" y="909">Dauernd wach: 3,3-V-Wandler, ESP32 (Light Sleep), RFM95, ADXL362.</text>
     <text x="560" y="933">Im Schlaf stromlos: Pan-Servo, Kupplung mit allen Köpfen, Füllstandsensor.</text>
     <text x="560" y="957">Plusleitung geschaltet, Masse durchgehend (Datenleitungen). * = Wert ist Vorschlag.</text>

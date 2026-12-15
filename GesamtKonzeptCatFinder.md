@@ -1435,11 +1435,23 @@ Stückliste (Stand 2026-12-15, mit Status und offenen Teilen): `SprayActor/SA-A/
     das D4184 des Sprühkopfs passen hier deshalb nicht.
   - **Prototyp, Akku-Schiene: Relais mit BS170.** Der Relaiskontakt schaltet Akku-Plus,
     der BS170 schaltet die Spule gegen GND (100 Ω am Gate, 100 kΩ Gate nach GND wie im
-    Sprühkopf), Freilaufdiode über der Spule. Spule passend zu 6–8,4 V wählen (6-V-Relais
-    oder 5-V-Relais mit Vorwiderstand, am Aufbau prüfen). Vorteile: ausgeschaltet wirklich
+    Sprühkopf), Freilaufdiode über der Spule. Vorteile: ausgeschaltet wirklich
     getrennt, kein Spannungsabfall, keine Gate-Spannungsfrage bei leerem Akku; ohne ESP32
-    oder im Reset fällt das Relais ab. Kosten: rund 70–90 mA Spulenstrom, solange
+    oder im Reset fällt das Relais ab. Kosten: 42–72 mA Spulenstrom an 5 V, solange
     eingeschaltet (in 4 Wochen grob 0,5 Wh), Klicken beim Wecken, Grösse.
+    - **Typ (User-Standard, 2026-12-15): JRC-21F (4100)**, Wechsler 1C, benutzt werden COM und
+      NO. Kontakt laut Datenblatt 3 A bei 24–30 V DC, Schaltzeit höchstens 10 ms.
+    - **5-V-Spule an der geschalteten 5-V-Schiene (Vorschlag).** Direkt am Akku geht es nicht:
+      Die Spule verträgt laut Qianji-Datenblatt höchstens 6,5 V (5-V-Typ) oder 7,8 V
+      (6-V-Typ), der volle Akku hat 8,4 V. An 5 V braucht es keinen Vorwiderstand. Der
+      Spulenwiderstand verrät die Ausführung: rund 120 Ω = 0,2 W (42 mA), rund 70 Ω = 0,36 W
+      (72 mA).
+    - **Reihenfolge:** EIN: 5 V ein, K1 ein, kurz warten, Servo lesen. AUS: Kit aus,
+      Drehmoment aus, K1 aus, 5 V aus. So schaltet der Kontakt fast ohne Last. Grosse
+      Elkos gehören nicht hinter den Kontakt (Einschaltstrom, Verkleben).
+    - **3 A sind knapp:** Der verwandte Servo STS3020 zieht blockiert 2,4 A bei 7,4 V. Deshalb nicht
+      gleichzeitig drehen und sprühen und das Drehmoment des Servos begrenzen. Braucht das
+      Kit 01 allein gegen 3 A oder beides muss gleichzeitig laufen: je ein Relais für Servo und Kit.
   - **Eigene Platine (später):** Halbleiter-Schalter auf der Plusleitung statt Relais, z. B.
     F5305S-PMOS-Modul (AliExpress, Optokoppler-Eingang 3–20 V, Ausgang 5–36 V; bei 6 V unter
     Last zu prüfen) oder Pololu #2810 Mini MOSFET Slide Switch LV (High-Side, 1,8–16 V,
