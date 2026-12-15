@@ -1,9 +1,9 @@
 # EPF9 Kopf V2 (Rueckfallloesung, falls die Druckknopf-Raste zu viel Spiel hat): feste Verbindung, moeglichst flach.
 #   EPF9_V2_Wellenscheibe.stl: aufgebaut wie die EPF2-Notscheibe (TurnbaseServoFix): Unterteil Oe20,6 im Kamin (0,5 Luft), Innenverzahnung der Notscheibe
-#     auf der Welle, M3 x 8 in die Welle (Kopf versenkt, Senkung Oe5,8 von oben), darueber Scheibe Oe20,6 x 4,6 mit 4 Kernloechern
-#     M3 auf r 7. Die Scheibe liegt 1 mm ueber dem Kamin, das Unterteil hat rundum 0,5 Luft zum Kamin.
-#   EPF9_V2_Kopfadapter.stl: Template-Cover-Oberseite, Platte ab z 10,6 mit einer Tasche Oe21,2 unten, in der die
-#     Scheibe sitzt (Oberseite der Scheibe an der Taschendecke), 4x M3 x 10 von oben (Senkungen) in die Scheibe.
+#     auf der Welle, M3 x 8 in die Welle (Senkung Oe5,8 von oben), 4 Kernloecher M3 auf r 7. Oberseite nur 1,5 mm
+#     ueber dem Kamin (2026-12-15, vorher 5,6 wie die Notscheibe); der Schraubenkopf ragt 0,9 ins Mittelloch des Kopfes.
+#   EPF9_V2_Kopfadapter.stl: Template-Cover-Oberseite, ebene Platte direkt auf der Scheibe (z 10,1, keine Tasche),
+#     4x M3 x 10 von oben (Senkungen) in die Scheibe.
 #   Ausrichtung nur ueber die Verzahnung (Scheibe umstecken, 14,4-Grad-Schritte) + Pose-Heading.
 #
 # Aufruf (aus diesem Ordner):
@@ -23,13 +23,11 @@ SPL_Z0, SPL_Z1 = 3.0, 6.8          # 0,4 ueber dem Bund (r 5 bis 2,6), bis 0,2 u
 TUBE_R   = 10.3                    # Unterteil Oe20,6 im Kamin (innen 10,8 -> 0,5 Luft)
 FLOOR_Z1 = 8.0                     # Boden ueber der Welle 6,8..8,0, Loch Oe3,4
 CB_R     = 2.9                     # Senkung Oe5,8 fuer den Schraubenkopf (wie Notscheibe)
-DISC_R   = 10.3                    # Scheibe Oe20,6 = Unterteil (Schraubenkreis r 7 wie Notscheibe)
-DISC_Z0  = e9.CHIM_Z + 1.0         # 9,6: 1 mm ueber dem Kamin
-DISC_TOP = DISC_Z0 + 4.6           # 14,2
+DISC_TOP = e9.CHIM_Z + 1.5         # 10,1: 1,5 mm ueber dem Kamin
+HOLE_Z0  = 4.4                     # Kernloecher 5,7 tief, Boden 1,4
 HOLE_R, HOLE_D = 7.0, 2.6          # 4 Kernloecher M3 (wie Stopfen), 0/90/180/270 Grad
-PLATE_Z0 = e9.CABLE_Z + 4.6        # 10,6: Platte 2,0 ueber dem Kamin, 4,6 ueber dem Kabelroehrchen
-AD_TOP   = PLATE_Z0 + v1.AD_PLATE  # 24,1
-POCKET_R = DISC_R + 0.3            # Tasche im Kopf fuer die Scheibe
+PLATE_Z0 = DISC_TOP                # Platte liegt auf der Scheibe: 1,5 ueber dem Kamin, 4,1 ueber dem Kabelroehrchen
+AD_TOP   = PLATE_Z0 + v1.AD_PLATE  # 23,6
 CLAMP    = 6.0                     # Klemmlaenge -> M3 x 10 (4 mm im Kernloch)
 
 def spline_hole(z0, z1):
@@ -38,12 +36,12 @@ def spline_hole(z0, z1):
     return h
 
 def disc():
-    d = cyl(0, 0, TUBE_R, SPL_Z0, DISC_Z0 + 0.01) + cyl(0, 0, DISC_R, DISC_Z0, DISC_TOP)
+    d = cyl(0, 0, TUBE_R, SPL_Z0, DISC_TOP)
     d -= spline_hole(SPL_Z0, SPL_Z1)
     d -= cyl(0, 0, 1.7, SPL_Z1 - 0.01, FLOOR_Z1 + 0.01)
     d -= cyl(0, 0, CB_R, FLOOR_Z1, DISC_TOP + 1)
     for a in (0, 90, 180, 270):
-        d -= cyl(HOLE_R * np.cos(np.radians(a)), HOLE_R * np.sin(np.radians(a)), HOLE_D / 2, DISC_Z0 + 0.4, DISC_TOP + 1)
+        d -= cyl(HOLE_R * np.cos(np.radians(a)), HOLE_R * np.sin(np.radians(a)), HOLE_D / 2, HOLE_Z0, DISC_TOP + 1)
     return d
 
 def to_t(zw):
@@ -58,7 +56,6 @@ def adapter_body():
        - v1.rr(fx0 + v1.RIM_W, fx1 - v1.RIM_W, fy0 + v1.RIM_W, fy1 - v1.RIM_W, 0.6, v1.AD_PLATE, to_t(e9.AD_RIM_Z) + 1)
     sx0, sx1, sy0, sy1 = v1.SLOT
     b -= v1.stadium(sx0 - 1, sx1 + 1, sy0 - 1, sy1 + 1, 1.0, v1.AD_PLATE + 0.01)  # Loetraum unter dem Pogo
-    b -= cyl(ax, ay, POCKET_R, to_t(DISC_TOP), v1.AD_PLATE + 1)               # Tasche fuer die Scheibe
     b -= cyl(ax, ay, 3.25, -1, to_t(DISC_TOP) + 0.01)                         # Zugang Zentralschraube
     for a in (0, 90, 180, 270):
         hx, hy = ax + HOLE_R * np.cos(np.radians(a)), ay + HOLE_R * np.sin(np.radians(a))
@@ -111,12 +108,12 @@ if __name__ == '__main__':
     print('Scheibe/Welle (nur Zahnspitzen) %.3f' % I(D, shaft))
     print('Kopf z %.1f..%.1f, Platte unten %.1f (Kamin %.1f, Kabelroehrchen %.1f)' %
           (W.bounds[0][2], W.bounds[1][2], PLATE_Z0, e9.CHIM_Z, e9.CABLE_Z))
-    print('Gesamthoehe %.1f (EPF9 bisher %.1f, Raste 80,9)' % (AD_TOP - e9.Z_SKIRT, e9.AD_TOP - e9.Z_SKIRT))
+    print('Gesamthoehe %.1f (EPF9 bisher %.1f, Raste 76,8)' % (AD_TOP - e9.Z_SKIRT, e9.AD_TOP - e9.Z_SKIRT))
     print('Schrauben: Senkung endet z %.1f, Klemmlaenge %.1f -> M3 x 10: %.1f im Kernloch (Tiefe %.1f)' %
-          (DISC_TOP + CLAMP, CLAMP, 10 - CLAMP, DISC_TOP - DISC_Z0 - 0.4))
-    print('Abstaende Scheibe/Gehaeuse: Scheibe %.1f ueber dem Kamin, Rohr r %.1f zum Kamin innen r %.1f, '
-          'Rohr unten %.1f ueber dem Bund, Scheibe in der Tasche radial %.1f' %
-          (DISC_Z0 - e9.CHIM_Z, TUBE_R, e9.CHIM_RI, SPL_Z0 - 2.6, POCKET_R - DISC_R))
+          (DISC_TOP + CLAMP, CLAMP, 10 - CLAMP, DISC_TOP - HOLE_Z0))
+    print('Abstaende: Scheibe/Platte %.1f ueber dem Kamin, Platte %.1f ueber dem Kabelroehrchen, Scheibe r %.1f im Kamin '
+          'r %.1f, unten %.1f ueber dem Bund, Schraubenkopf bis z %.1f (im Mittelloch Oe6,5 des Kopfes)' %
+          (DISC_TOP - e9.CHIM_Z, PLATE_Z0 - e9.CABLE_Z, TUBE_R, e9.CHIM_RI, SPL_Z0 - 2.6, FLOOR_Z1 + 3.0))
 
 def schnittbild():
     import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt

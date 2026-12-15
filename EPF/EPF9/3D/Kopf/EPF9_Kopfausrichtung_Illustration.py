@@ -63,7 +63,7 @@ draw(mv(S, [0, 0, 26]), GS); draw(mv(spring(), [0, 0, 26]), GF)
 draw(cut(mv(A, [0, 0, 40])), GA)
 flush(ax); setup(ax, ((-40, 45), (-35, 35), (-20, 78)), 15, -70, '1  Teile (Kopf und Scheibe aufgeschnitten)')
 for txt, p, c in (('Gehaeuse mit Kamin', (-66, 0, 0), 'k'), ('Servowelle 25 Zaehne', (-66, 0, -12), GV),
-                  ('Wellenscheibe: Oe20,6 im Kamin,\n24 Rasttaschen, Nut + 3 Kerben', (-66, 0, 22), GD), ('M3x8 in die Welle', (-66, 0, 36), '#444444'),
+                  ('Wellenscheibe: Oe20,6 im Kamin,\n24 Rasttaschen, Rand mit Kerben', (-66, 0, 22), GD), ('M3x8 in die Welle', (-66, 0, 36), '#444444'),
                   ('Rastschieber mit Knopf\nund 3 Zaehnen', (-66, 0, 48), '#b07800'), ('Druckfeder', (34, 0, 50), GF),
                   ('Kopfadapter mit 3 Haken\n(Sensoren oben)', (-66, 0, 74), GA)):
     ax.text(*p, txt, fontsize=11, color=c)
@@ -72,7 +72,7 @@ ax = fig.add_subplot(1, 3, 2, projection='3d')
 draw(cut(Hc), GH); draw(cut(servo), GV); draw(cut(D), GD); draw(cut(S), GS); draw(cut(spring()), GF); draw(cut(A), GA)
 flush(ax); setup(ax, ((-45, 45), (-35, 35), (-20, 34)), 12, -80, '2  Zusammengebaut (Schnitt)')
 ax.text(-62, 0, 20, 'Knopf\n(linke Kopfseite)', fontsize=11, color='#b07800')
-ax.text(30, 0, 30, 'Feder drueckt den\nSchieber nach links\nHaken greifen in die Nut', fontsize=11, color=GF)
+ax.text(30, 0, 30, 'Feder drueckt den\nSchieber nach links\nHaken greifen unter den Rand', fontsize=11, color=GF)
 ax.text(-75, 0, 4, 'Scheibe sitzt fest\nauf der Welle', fontsize=11, color=GD)
 
 # 3) Funktion von oben, zwei Zustaende
@@ -81,10 +81,10 @@ def schema(ax, shift, title):
     # Schieber
     z = shift
     xl0, xl1, xr0, xr1 = k.XL1 - k.SL_T + z, k.XL1 + z, k.XR0 + z, k.XR0 + k.SL_T + z
-    y0, y1 = k.YS0, k.YS0 + k.SL_T
-    outer = Rectangle((xl0, -y1), xr1 - xl0, 2 * y1, fc='#fbe3bf', ec='#b07800', lw=1.2)
+    y0, y1, n0, n1 = k.YS0, k.YS0 + k.SL_T, k.YSN, k.YSN + k.SL_T
+    outer = Rectangle((xl0, -n1), xr1 - xl0, n1 + y1, fc='#fbe3bf', ec='#b07800', lw=1.2)
     ax.add_patch(outer)
-    ax.add_patch(Rectangle((xl1, -y0), xr0 - xl1, 2 * y0, fc='white', ec='none', zorder=2))
+    ax.add_patch(Rectangle((xl1, -n0), xr0 - xl1, n0 + y0, fc='white', ec='none', zorder=2))
     ax.add_patch(Circle((0, 0), k.BAND_R, fc='#f8d7d6', ec=GD, lw=1.2, zorder=3))
     for i in range(k.N_POCK):
         a = 2 * np.pi * i / k.N_POCK; c, s = np.cos(a), np.sin(a)
@@ -93,7 +93,10 @@ def schema(ax, shift, title):
                             (r1 * c - w * s, r1 * s + w * c), (r0 * c - w * s, r0 * s + w * c)], fc='white', ec=GD, lw=0.6, zorder=4))
     ax.add_patch(Circle((0, 0), 2.96, fc=GV, ec=GV, zorder=5))
     # Rahmen-Innenraum ausserhalb der Scheibe "leer" zeichnen: nur Kontur
-    ax.add_patch(Rectangle((xl1, -y0), xr0 - xl1, 2 * y0, fc='none', ec='#b07800', lw=1.2, zorder=6))
+    ax.add_patch(Rectangle((xl1, -n0), xr0 - xl1, n0 + y0, fc='none', ec='#b07800', lw=1.2, zorder=6))
+    for a in k.CLAW_A:                                   # Haken des Kopfes
+        h = np.degrees(k.CLAW_W / 2 / 13.5)
+        ax.add_patch(Wedge((0, 0), k.CLAW_RO, a - h, a + h, width=k.CLAW_RO - k.CLAW_RI, fc=GA, ec='k', lw=0.6, zorder=7))
     for y, xt in k.TEETH:
         ax.add_patch(Rectangle((xt + z, y - k.TOOTH_W / 2), xr0 - xt, k.TOOTH_W, fc='#f0ad4e', ec='#b07800', zorder=7))
     ax.add_patch(Rectangle((-k.WALL_OUT - k.BTN_OUT + z, -k.BTN_W / 2), k.WALL_OUT + k.BTN_OUT + xl0, k.BTN_W, fc='#f0ad4e', ec='#b07800', zorder=7))
@@ -112,8 +115,8 @@ ax.text(-33, -33, 'Knopf steht 2 mm vor', fontsize=10, color='#b07800')
 ax = fig.add_subplot(gs[1, 2]); schema(ax, k.STROKE, '3b  Knopf gedrueckt: Zaehne frei, Kopf drehbar')
 ax.annotate('', (-22.5, 0), (-31, 0), arrowprops=dict(arrowstyle='->', lw=3, color='k'))
 ax.text(-34, 3, 'druecken', fontsize=11)
-ax.add_patch(FancyArrowPatch((12, 20), (-12, 20), connectionstyle='arc3,rad=0.45', arrowstyle='<->', mutation_scale=20, lw=2, color='#555'))
-ax.text(0, 26, 'in 15-Grad-Schritten drehen', ha='center', fontsize=10)
+ax.add_patch(FancyArrowPatch((12, 22.5), (-12, 22.5), connectionstyle='arc3,rad=0.45', arrowstyle='<->', mutation_scale=20, lw=2, color='#555'))
+ax.text(0, 31, 'in 15-Grad-Schritten drehen', ha='center', fontsize=10)
 fig.text(0.68, 0.015, 'Montage: Kopf in der einzigen Stellung, in der die 3 Haken ueber den Kerben stehen, mit gedruecktem Knopf aufsetzen und drehen.\n1. Einschalten: Servo faehrt auf Mitte.   2. Knopf links druecken und halten.   '
          '3. Kopf drehen, bis die tote Zone nach hinten zeigt.\n4. Loslassen: rastet in der naechsten Tasche ein '
          '(evtl. etwas hin und her drehen).   5. Richtung als Heading in die Pose eintragen.', fontsize=11, ha='center')

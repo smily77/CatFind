@@ -59,24 +59,24 @@ for x, y in HOLES:
 draw(cut(mv(A, [0, 0, dz_a])), GA)
 flush(ax); setup(ax, ((-40, 45), (-35, 35), (-20, 88)), 15, -70, '1  Teile (aufgeschnitten)')
 for txt, p, c in (('Gehaeuse mit Kamin', (-66, 0, 0), 'k'), ('Servowelle 25 Zaehne', (-66, 0, -12), GV),
-                  ('V2-Wellenscheibe:\nOe20,6 im Kamin, Scheibe darueber', (-66, 0, 16), GD), ('M3x8 in die Welle', (-66, 0, 32), GS),
+                  ('V2-Wellenscheibe:\nOe20,6, sitzt im Kamin', (-66, 0, 16), GD), ('M3x8 in die Welle', (-66, 0, 32), GS),
                   ('V2-Kopfadapter\n(Sensoren oben)', (-66, 0, 52), GA), ('4x M3x10 von oben', (-66, 0, 80), '#777777')):
     ax.text(*p, txt, fontsize=11, color=c)
 # 2) zusammengebaut, Schnitt durch zwei Schrauben (Ebene y=0)
 ax = fig.add_subplot(1, 3, 2, projection='3d')
 draw(cut(Hc), GH); draw(cut(servo), GV); draw(cut(D), GD); draw(cut(A), GA)
-draw(cut(screw(0, 0, k.DISC_TOP, 8)), GS)
+draw(cut(screw(0, 0, k.FLOOR_Z1, 8)), GS)
 for x, y in HOLES:
     if abs(y) < 0.1: draw(cut(screw(x, y, k.DISC_TOP + k.CLAMP, 10)), '#777777')
 flush(ax); setup(ax, ((-40, 40), (-35, 35), (-20, 28)), 12, -80, '2  Zusammengebaut (Schnitt)')
-ax.text(-70, 0, 22, 'Scheibe sitzt in einer\nTasche im Kopf', fontsize=11, color=GA)
-ax.text(-70, 0, 4, 'Oe20,6 im Kamin, Scheibe\n1 mm ueber dem Kamin', fontsize=11, color=GD)
-ax.text(30, 0, 26, 'Gesamthoehe %.1f mm\n(Raste 80,9 / bisher 76,3)' % (k.AD_TOP - k.e9.Z_SKIRT), fontsize=11)
+ax.text(-70, 0, 22, 'Kopfplatte liegt\nauf der Scheibe', fontsize=11, color=GA)
+ax.text(-70, 0, 4, 'Scheibe im Kamin, steht\nnur 1,5 mm vor', fontsize=11, color=GD)
+ax.text(30, 0, 26, 'Gesamthoehe %.1f mm\n(Raste 76,8 / bisher 76,3)' % (k.AD_TOP - k.e9.Z_SKIRT), fontsize=11)
 # 3) Montage und Ausrichten (von oben)
 ax = fig.add_subplot(1, 3, 3)
 ax.add_patch(Rectangle((-24.75, -29.84), 49.5, 59.68, fill=False, lw=2, ec=GA))
 ax.add_patch(Circle((0, 0), 12.2, fill=False, ec='k', lw=1, ls='--'))
-ax.add_patch(Circle((0, 0), k.DISC_R, fc='#f8d7d6', ec=GD, lw=1.5))
+ax.add_patch(Circle((0, 0), k.TUBE_R, fc='#f8d7d6', ec=GD, lw=1.5))
 for x, y in HOLES:
     ax.add_patch(Circle((x, y), 1.3, fc='white', ec=GD))
     ax.add_patch(Circle((x, y), 2.75, fill=False, ec='#777777', lw=1.2))
