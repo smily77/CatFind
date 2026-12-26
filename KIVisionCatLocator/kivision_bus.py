@@ -142,7 +142,7 @@ class BusNode:
             t.start()
         self.inhibit_tx += 1
 
-    def send_mower(self, state, night, lawn, conf, since_s):
+    def send_mower(self, state, night, lawn, conf, since_s, day=False):
         """Dock-Zustand des Rasenmaehers (mowerState, Broadcast). Entscheiden,
         ob er maeht, tut der Cat Identifier."""
         if not hasattr(self.x, "mowerState"):
@@ -150,6 +150,8 @@ class BusNode:
         dock = {"home": self.x.mowDockHome, "away": self.x.mowDockAway}.get(
             state, self.x.mowDockUnknown)
         flags = (self.x.mowFlagNight if night else 0) | (self.x.mowFlagLawn if lawn else 0)
+        if day:
+            flags |= getattr(self.x, "mowFlagDay", 0)
         self.bus.broadcast(self.x.mowerState, self.x.pack(
             "mowerStatePayload", dock=dock, flags=flags, conf=max(0, min(100, int(conf))),
             sinceS=max(0, min(65535, int(since_s)))))

@@ -17,6 +17,13 @@ Firmware gibt es **je Kopf ein Programm** (früher Betriebsarten `EPF1_MODE_...`
   AUS = aus, EIN = dauernd ein, **AUTO = Katze anleuchten**: jede `catObserved` eines anderen
   Sensors schaltet 60 s ein; mit Welt-Koordinaten und gültiger EPF1-Pose dreht der Turm
   in Richtung der Katze (Nachführung alle ≥ 0,3 s, Totband 2°). Danach aus und zurück auf 0.
+- **AUTO ruht bei Tag und bei Personen** (seit 2026-12-26), auch mitten im Anleuchten: Strahler
+  aus, Turm auf 0. EIN von Hand gilt immer.
+  - **Tag** = KIVision-Kamera misst ≥ 150 Lux (`min_lux`, Ende erst unter 127), gemeldet als
+    `mowFlagDay` im `mowerState` alle 5 s. 60 s ohne Meldung = „nicht Tag“, er arbeitet also
+    auch ohne KIVision. Der Strahler selbst hebt den Wert nur von 11 auf 22–24 Lux.
+  - **Person** = `fireInhibit` mit `inhibitPerson` von KIVision: Ruhe bis 60 s nach der letzten
+    Sichtung, danach braucht es eine neue `catObserved`.
 - **Servo-Mitte = Pan-0:** beim Start (Pan-0 ≠ 2048) und bei „NULL HIER“ setzt die Firmware den
   Positions-Offset des Pan-Servos (EEPROM 0x1F, Ist = Roh − Offset, modulo 4096) so, dass die 0 bei 2048
   liegt -> Fenster ±170° symmetrisch um die 0. 2026-11-14: Offset ab Werk 1959, jetzt −782.

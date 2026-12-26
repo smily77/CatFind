@@ -12,6 +12,7 @@
 //    MODE_ACT_RANGE_MM / MODE_ACT_MIN_MM / MODE_COV_LEFT_DEG / MODE_COV_RIGHT_DEG /
 //    MODE_COV_RANGE_MM   optional, fuer roleReport (Default 0)
 //    MODE_PAN_LIMIT_DEG  optional: Pan zusaetzlich auf +/- so viel um die 0 begrenzen
+//    MC_QUEUE_LEN  optional: Multicast-Warteschlange (Meldungen, die nicht verloren gehen duerfen)
 //    EPF_HEAD_TH1  wenn der Tilt-Kopf TH1 montiert ist (sonst gibt es keinen Tilt)
 //  und stellt die Kopf-Funktionen bereit (siehe "Schnittstelle zum Kopf" unten).
 //  setup()/loop() des Programms rufen epfSetup()/epfLoop().
@@ -511,7 +512,9 @@ void epfSetup() {
 void epfLoop() {
   service();
   if (ucDataReceived) { xMsg um = lastUcMsg; ucDataReceived = false; if (!handleCommonMsg(um)) handleDeviceCmd(um); }
-  if (mcDataReceived) { xMsg cm = lastMcMsg; mcDataReceived = false; if (!handleCommonMsg(cm)) { modeObservation(cm); handleDeviceCmd(cm); } }
+  // mcFetch: mit MC_QUEUE_LEN (vom Programm gesetzt) aus der Warteschlange, sonst der Einzelpuffer
+  xMsg cm;
+  for (int n = 0; n < 16 && mcFetch(cm); n++) if (!handleCommonMsg(cm)) { modeObservation(cm); handleDeviceCmd(cm); }
   handleSerial();
   modeLoop();
 

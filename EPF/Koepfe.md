@@ -59,7 +59,7 @@ Programm `EPF1_RF2_Scan_6_3_0` (`rangerX40.ino`).
 
 ### IR1 · IR-Strahler
 Heute an der SDA-Leitung (Pin 3) geschaltet, HIGH = ein. Schalter AUS/EIN/AUTO wie beim
-Dome-C1, AUTO = 60 s nach catObserved, dreht zur Katze. Programm
+Dome-C1, AUTO = 60 s nach catObserved, dreht zur Katze; ruht bei Tag (≥ 150 Lux) und bei Personen. Programm
 `EPF1_IR1_IRSpot_6_3_0`. Solange er in der Hecke steht, ist Pan auf ±85° begrenzt.
 **Umbau geplant:** eigener Controller (RP2040-Zero, bestellt) am Servobus wie der
 Sprühkopf, Klasse 2 (ID 32–47). Danach meldet er sich am Bus selbst.

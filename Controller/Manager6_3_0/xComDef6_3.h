@@ -314,6 +314,8 @@ struct __attribute__((packed)) fireInhibitPayload {
 #define mowDockAway    2   // Dock leer (seit away_s)
 #define mowFlagNight   0x01  // IR-Nacht: der Maeher maeht nachts nie (Igel) -> nie "maeht"
 #define mowFlagLawn    0x02  // Kamera sah den Maeher in den letzten 60 s fahrend auf dem Rasen
+#define mowFlagDay     0x04  // Tag: Kamera-Lux ueber der Tag-Schwelle (min_lux, 150; mit Hysterese). Nicht
+                             // gesetzt = Nacht/Daemmerung ODER unbekannt. Genutzt vom EPF1 (IR-Strahler ruht)
 struct __attribute__((packed)) mowerStatePayload {
   uint8_t  dock;        // mowDock*
   uint8_t  flags;       // mowFlag*

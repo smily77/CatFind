@@ -1607,7 +1607,7 @@ def _mower_run():
         if node and (changed or now - bus_at >= MOWER_BUS_EVERY):
             bus_at = now
             node.send_mower(st["state"], st["night"], st["lawn"], st["conf"],
-                            time.time() - st["since"])
+                            time.time() - st["since"], st["day"])
         if changed or now - vps_at >= MOWER_VPS_EVERY:
             vps_at = now
             body = json.dumps({"sender": node.id if node else 20, "status": st,

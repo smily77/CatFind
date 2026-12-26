@@ -12,6 +12,12 @@
 //            ein. Hat die Meldung Welt-Koordinaten und der Turm eine Welt-Pose, dreht er
 //            in Richtung der Katze (laufend nachgefuehrt, begrenzt auf +/-MODE_PAN_LIMIT_DEG).
 //            Nach Ablauf aus und zurueck auf 0.
+//            AUTO ruht (Strahler aus, Turm auf 0) auch mitten im Anleuchten:
+//            - bei Tag: KIVision meldet mowFlagDay (Lux >= 150) im mowerState alle 5 s. Bleibt die
+//              Meldung aus (IR_DAY_STALE_MS), gilt "nicht Tag" -> er arbeitet ohne KIVision weiter.
+//            - bei einer Person: fireInhibit mit inhibitPerson, so lange wie dort angegeben (60 s
+//              nach der letzten Sichtung). Danach braucht es eine neue catObserved.
+//            EIN von Hand gilt immer, auch bei Tag und Person.
 //  Seriell: i = IR-Status (plus Kern-Befehle, ? = Hilfe)
 //
 //  Board: esp32:esp32:XIAO_ESP32S3
@@ -26,10 +32,12 @@
 // Standort in der Hecke (2026-11-14): Pan nur +/-85 Grad um die 0. Gilt fuer ALLE Pan-
 // Bewegungen (clampPan im Kern), solange der Strahler dort steht.
 #define MODE_PAN_LIMIT_DEG 85.0f
+#define MC_QUEUE_LEN 32                 // fireInhibit darf nicht von catObserved ueberschrieben werden
 #include <EPFCore.h>
 
 #define IR_PIN             SLAVE_PIN_A  // GPIO7, Turmkabel GE
 #define IR_HOLD_MS         60000UL
+#define IR_DAY_STALE_MS    60000UL      // so lange gilt die letzte Tag-Meldung (kommt alle 5 s)
 #define IR_AIM_MIN_MS      300          // hoechstens so oft neu ausrichten
 #define IR_AIM_MOVE_MS     400          // Fahrzeit je Nachfuehrung
 #define IR_AIM_DEADBAND_DEG 2.0f        // kleinere Aenderungen nicht anfahren
@@ -43,6 +51,15 @@ int8_t   irOut = -1;                           // -1 = noch nie gesetzt
 float    irAimDeg = 0, irAimedDeg = 1000;      // 1000 = noch nicht ausgerichtet
 uint8_t  irAimSender = 0;
 int32_t  irAimX = 0, irAimY = 0;
+
+// Tag (mowFlagDay) und Personensperre (fireInhibit), ueberlaufsicher ueber Differenzen
+bool     irDayRx = false;
+unsigned long irDayMs = 0, irPersonMs = 0, irPersonHold = 0;
+int8_t   irRestSaid = -1;                      // zuletzt gemeldeter Ruhegrund (0 keiner, 1 Tag, 2 Person)
+static bool irDay()    { return irDayRx && millis() - irDayMs < IR_DAY_STALE_MS; }
+static bool irPerson() { return irPersonHold && millis() - irPersonMs < irPersonHold; }
+static int8_t irRest() { return irPerson() ? 2 : (irDay() ? 1 : 0); }
+static const char* irRestName(int8_t r) { return r == 2 ? "Person" : (r == 1 ? "Tag" : "keiner"); }
 
 static const char* irModeName() {
   return !settingOn(stgIrLight) ? "AUS" : (settingOn(stgIrAuto) ? "AUTO" : "EIN");
@@ -66,9 +83,22 @@ void modeSetup() {
 }
 
 void modeObservation(const xMsg& m) {
+  if (m.header.msgCode == mowerState) {          // Tag/Nacht von KIVision
+    mowerStatePayload p;
+    if (getPayload(m, p)) { irDayRx = p.flags & mowFlagDay; irDayMs = millis(); }
+    return;
+  }
+  if (m.header.msgCode == fireInhibit) {
+    fireInhibitPayload p;
+    if (!getPayload(m, p) || p.reason != inhibitPerson) return;
+    unsigned long left = irPerson() ? irPersonHold - (millis() - irPersonMs) : 0;
+    if (p.holdMs > left) { irPersonMs = millis(); irPersonHold = p.holdMs; }   // nur verlaengern
+    return;
+  }
   if (m.header.msgCode != catObserved || m.header.sender == ID) return;
   posPayload o;
   if (!getPayload(m, o)) return;
+  if (irRest()) return;                          // Tag oder Person: Meldung nicht einmal merken
   irLastCatMs = millis(); irHadCat = true;
   if (!o.worldValid || !myPose.validWorldPose) return;
   irAimDeg = irWorldToPanDeg(o.worldX, o.worldY);
@@ -78,6 +108,13 @@ void modeObservation(const xMsg& m) {
 
 void modeLoop() {
   const bool autoMode = settingOn(stgIrLight) && settingOn(stgIrAuto);
+  const int8_t rest = irRest();
+  if (!rest) { if (irPersonHold && !irPerson()) irPersonHold = 0; }
+  else { irHadCat = false; irAimPending = false; }   // laufendes Anleuchten abbrechen
+  if (rest != irRestSaid) {
+    say(rest ? String("IR-Automatik ruht: ") + irRestName(rest) : String("IR-Automatik bereit"));
+    irRestSaid = rest;
+  }
   bool want;
   if (!settingOn(stgIrLight)) want = false;
   else if (!autoMode)         want = true;
@@ -117,6 +154,7 @@ bool modeSerial(char c, float) {
     case 'i':
       Serial << "IR " << irModeName() << ", Ausgang " << (digitalRead(IR_PIN) ? "EIN" : "AUS")
              << ", letzte Katze vor " << (irHadCat ? String((millis() - irLastCatMs) / 1000) + " s" : String("-"))
+             << ", Ruhegrund " << irRestName(irRest())
              << ", Pose " << (myPose.validWorldPose ? "gueltig" : "ungueltig") << endl;
       return true;
   }

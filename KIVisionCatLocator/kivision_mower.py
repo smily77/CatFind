@@ -33,6 +33,7 @@ DEFAULTS = {
     "lawn_min_hits": 3,
     "lawn_min_move": 0.04,             # Rahmenmitte muss so weit wandern (Bildanteil)
 }
+DAY_OFF = 0.85                         # "Tag" endet erst unter min_lux * DAY_OFF (Hysterese)
 STALE_S = 10.0                         # so lange ohne KI-Runde -> unknown
 
 
@@ -44,6 +45,7 @@ class DockWatch:
         self.since = time.time()
         self.night = False
         self.lux = None
+        self.day = False                 # Lux ueber min_lux (mowFlagDay, EPF1 IR-Strahler ruht)
         self.valid_since = None          # monotonic: seit wann eine Aussage moeglich ist
         self.ai_at = 0.0                 # monotonic der letzten KI-Runde
         self.seen_at = 0.0               # monotonic: Maeher zuletzt im Dock gesehen
@@ -101,6 +103,8 @@ class DockWatch:
         with self.lock:
             self.night = bool(night)
             self.lux = lux
+            limit = float(c["min_lux"]) * (DAY_OFF if self.day else 1.0)
+            self.day = lux is not None and lux >= limit
             dim = lux is not None and lux < float(c["min_lux"])
             if not c["enabled"] or night or dim or now - self.ai_at > STALE_S:
                 self.valid_since = None
@@ -134,7 +138,7 @@ class DockWatch:
         lawn = self.lawn_moving()
         with self.lock:
             return {"state": self.state, "since": round(self.since, 1),
-                    "night": self.night, "conf": self.conf, "lux": self.lux,
+                    "night": self.night, "day": self.day, "conf": self.conf, "lux": self.lux,
                     "lawn": lawn,
                     "seen_age": (round(time.monotonic() - self.seen_at, 1)
                                  if self.seen_at else None)}
